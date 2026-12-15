@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.card_night" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/teal</item>
+        <item name="android:windowSplashScreenBackground">@color/teal</item>
+    </style>
+</resources>
