@@ -12,6 +12,17 @@
 
 There is also a daily challenge and a daily wheel.
 
+Play it: https://guest0070.github.io/card-night/
+
+## Play with friends
+
+Teen Patti, poker, rummy and call break work on separate phones or browsers. Each person sees only their own cards.
+
+- **In any browser:** open Play with friends, host a table and share the code. The internet is needed to connect; after that the devices talk to each other directly.
+- **In the Android app:** host on the same Wi-Fi or a phone hotspot with no internet. Friends scan the QR code and can join from any browser.
+
+The Android app is in `card-night-android/`, written in Rust. Download the APK from Releases.
+
 ## Run it
 
 Plain HTML, CSS and JavaScript, with no build step. Serve the folder and open `index.html`:
@@ -35,3 +46,5 @@ Chips, stats and unfinished games are saved in the browser you play in.
 | `arcade.js` | Bubble pop, Jewels, Gem drop, Gravity blocks |
 | `puzzle.js` | Sudoku, Mahjong 3D |
 | `daily.js` | Daily challenge and wheel |
+| `mp.js` | Play with friends: rooms, codes, connections |
+| `peerjs.min.js` | PeerJS library, MIT licence |

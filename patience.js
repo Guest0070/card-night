@@ -91,7 +91,7 @@ function patience(C,X){
     if(!st)return;const Wd=B.clientWidth,Ht=B.clientHeight;if(!Wd)return;
     cw=Math.min(Wd/(C.cols*1.075),Ht/5.2,112);const gap=Math.min((Wd-C.cols*cw)/(C.cols-1),26),ch=cw*1.4,x0=(Wd-C.cols*cw-(C.cols-1)*gap)/2,XX=k=>x0+k*(cw+gap);B.style.setProperty('--w',cw+'px');
     pos=Array.from({length:NP},(_,p)=>p<C.first?[XX(C.top[p]),0]:[XX(p-C.first),ch+Math.max(12,gap)]);
-    slots.forEach((e,i)=>put(e,...pos[i],0));
+    slots.forEach((e,i)=>put(e,...pos[i],0));K.flip(st.p.flat().filter(c=>els[c].classList.contains('up')!==!!st.up[c]).map(c=>els[c]));
     st.p.forEach((a,p)=>{const[x,y]=pos[p],kd=C.kind(p),col=kd==='col';let yy=y,f=1;
       if(col){const need=a.slice(0,-1).reduce((t,c)=>t+(st.up[c]?.33:.14)*ch,0);f=Math.min(1,Math.max(.25,(Ht-y-ch)/Math.max(1,need)))}
       a.forEach((c,k)=>{const e=els[c],u=st.up[c],live=u&&C.lift(st,p,k)&&kd!=='done'||kd==='stock'&&k===a.length-1;let xx=x;
@@ -123,11 +123,11 @@ function patience(C,X){
   B.addEventListener('pointermove',e=>{if(!dr?.ok||e.pointerId!==dr.id)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(!dr.on&&Math.hypot(dx,dy)<6)return;
     if(!dr.on){dr.on=1;unglow();dr.from=dr.cs.map(c=>num(els[c]));dr.cs.forEach(c=>els[c].classList.add('drag'))}
     dr.dx=dx;dr.dy=dy;dr.cs.forEach((c,i)=>put(els[c],dr.from[i][0]+dx,dr.from[i][1]+dy,500+i))});
-  const drop=e=>{const d=dr;dr=null;if(!d)return;d.cs.forEach(c=>els[c].classList.remove('drag'));if(e.type==='pointercancel')return render();if(!d.on)return tap(d.c);
+  const drop=e=>{const d=dr;dr=null;if(!d)return;d.cs.forEach(c=>els[c].classList.remove('drag'));if(e.type!=='pointerup')return render();if(!d.on)return tap(d.c);
     const x=d.from[0][0]+d.dx,y=d.from[0][1]+d.dy;let best=-1,bd=1e9;
     for(let t=0;t<NP;t++){if(t===d.p||!C.fits(st,d.cs,t))continue;const a=st.p[t],col=C.kind(t)==='col',ty=col&&a.length?num(els[last(a)])[1]:pos[t][1],ox=Math.abs(x-pos[t][0]),oy=y-ty;if(ox<cw*.8&&oy>-cw*1.6&&(col||oy<cw*1.5)&&ox+Math.abs(oy)*.1<bd){bd=ox+Math.abs(oy)*.1;best=t}}
     best>=0?move(d.p,d.k,best):render()};
-  B.addEventListener('pointerup',drop);B.addEventListener('pointercancel',drop);
+  B.addEventListener('pointerup',drop);B.addEventListener('pointercancel',drop);B.addEventListener('lostpointercapture',drop);
   slots.forEach(e=>{if(e.dataset.stock)e.onclick=stock});
   B.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();tap(+e.target.dataset.c)}});
   function undo(){if(!hist.length||busy||done)return;st=hist.pop();mv++;txt='';unglow();snd.card();render();keep()}

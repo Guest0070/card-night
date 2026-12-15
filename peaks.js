@@ -36,6 +36,7 @@ function peaks(g,X){
     if(!s)return;const W=B.clientWidth,H=B.clientHeight;if(!W)return;const cols=g==='tri'?10:7,rows=g==='tri'?4:7,rs=g==='tri'?.72:.52; // row step in card heights
     cw=Math.min(W/(cols*1.06),H/(1.4*(1+(rows-1)*rs+1.25)),104);const ch=cw*1.4,st=Math.min(cw*1.12,(W-cw)/(cols-1)),x0=(W-(cols-1)*st-cw)/2,top=4;B.style.setProperty('--w',cw+'px');const by=top+ch*(1+(rows-1)*rs)+ch*.18;
     const sx=W/2-cw*1.35,wx=W/2+cw*.35;wpos=[wx,by];put(slot,sx,by,0);slot.textContent=E.can(s)?s.s.length?'':'Again':'Empty';
+    const on=new Set([...s.b.filter((c,i)=>c!=null&&(g==='pyr'||open(s,g,i))),...s.w,...s.out||[]]);K.flip(els.filter((e,c)=>e.classList.contains('up')!==on.has(c)));
     s.b.forEach((c,i)=>{if(c==null)return;const[x,y]=SPOT[g][i],e=els[c],o=open(s,g,i),up=g==='pyr'||o;put(e,x0+x*st/2,top+y*ch*rs,10+y*20+x);e.classList.toggle('up',up);e.classList.toggle('can',o);e.classList.toggle('shade',!o);e.style.opacity=1;acc(e,o,up?nm(c):'Face down card')});
     s.s.forEach((c,k)=>{const e=els[c];put(e,sx-(k/6|0)*2,by,200+k);e.classList.remove('up','can','shade');e.style.opacity=1;acc(e,k===s.s.length-1,'Stock, turn a card')});
     s.w.forEach((c,k)=>{const e=els[c];put(e,wx,by,300+k);e.classList.add('up');e.classList.remove('shade');e.classList.toggle('can',g==='pyr'&&k===s.w.length-1);e.style.opacity=1;acc(e,g==='pyr'&&k===s.w.length-1,nm(c))});
