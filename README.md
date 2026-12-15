@@ -21,7 +21,9 @@ Teen Patti, poker, rummy and call break work on separate phones or browsers. Eac
 - **In any browser:** open Play with friends, host a table and share the code. The internet is needed to connect; after that the devices talk to each other directly.
 - **In the Android app:** host on the same Wi-Fi or a phone hotspot with no internet. Friends scan the QR code and can join from any browser.
 
-The Android app is in `card-night-android/`, written in Rust. Download the APK from Releases.
+The Android app is in `card-night-android/`, written in Rust. [Download the APK](https://guest0070.github.io/card-night/download/card-night-1.1.0.apk) (Android 7.0 or newer).
+
+Open the file on your phone, allow installs from your browser when Android asks, then tap Install. It has not been tested on a real phone yet, so please open an issue if something breaks.
 
 ## Run it
 
