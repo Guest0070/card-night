@@ -14,6 +14,7 @@ window.FX=(()=>{
     else if(p.k==='ring'){const q=1-Math.pow(1-p.t/p.life,3);x.lineWidth=p.w*k;x.beginPath();x.arc(p.x,p.y,p.s*q,0,T);x.stroke()}
     else if(p.k==='star'){const r=p.s*Math.sin(Math.PI*p.t/p.life);x.save();x.translate(p.x,p.y);x.rotate(p.a);x.beginPath();for(let i=0;i<8;i++){const q=i%2?r*.28:r;x.lineTo(Math.cos(i*T/8)*q,Math.sin(i*T/8)*q)}x.fill();x.restore()}
     else if(p.k==='coin'){x.save();x.translate(p.x,p.y);x.scale(Math.abs(Math.cos(p.a))*.9+.1,1);x.beginPath();x.arc(0,0,p.s,0,T);x.fillStyle='#c57f00';x.fill();x.beginPath();x.arc(0,-1,p.s*.86,0,T);x.fillStyle='#ffc53f';x.fill();x.beginPath();x.arc(0,-1,p.s*.55,0,T);x.strokeStyle='#fff3c9';x.lineWidth=1.6;x.stroke();x.restore()}
+    else if(p.k==='slip'){x.save();x.translate(p.x,p.y);x.rotate(p.a*.6);x.scale(1,Math.cos(p.a*1.6));x.fillRect(-p.s,-p.s*.55,p.s*2,p.s*1.1);x.restore()}
     else{x.save();x.translate(p.x,p.y);x.rotate(p.a);x.scale(1,.45+.5*Math.abs(Math.sin(p.a*1.7)));x.beginPath();x.ellipse(0,0,p.s,p.s*.58,0,0,T);x.fill();x.restore()}}
   function move(p,d){p.t+=d;if(p.t<0)return;p.vy+=(p.g||0)*d;const f=Math.pow(p.f??1,d*60);p.vx*=f;p.vy*=f;p.x+=p.vx*d+(p.sw?Math.sin(p.t*3+p.a)*p.sw*d:0);p.y+=p.vy*d;p.a+=(p.va||0)*d;if(p.b&&p.y>H-8&&p.vy>0){p.vy*=-.5;p.vx*=.8}}
   function tick(n){const d=Math.min(.04,(n-last)/1000);last=n;F.setTransform(D,0,0,D,0,0);F.clearRect(0,0,W,H);ps=ps.filter(p=>p.t<p.life);for(const p of ps){move(p,d);if(p.t>=0&&p.t<p.life)paint(F,p)}F.globalAlpha=1;if(ps.length)requestAnimationFrame(tick);else{on=false;front.style.display='none'}}
@@ -24,6 +25,7 @@ window.FX=(()=>{
     ring(e,s=120,c='#ffb52e',w=7){if(still||!e)return;const[x,y]=at(e);add(P('ring',x,y,{s,c,w,life:.65}))},
     tap(x,y){if(still)return;add(P('ring',x,y,{s:34,c:'#ffffff',w:4,life:.35}));api.burst([x,y],7,GOLD,.45)},
     petals(n=60){if(still)return;for(let i=0;i<n;i++)add(P('petal',R()*W,-20-R()*80,{t:-R()*1.4,vy:110+R()*130,vx:(R()-.5)*50,va:2+R()*4,sw:70,life:6,s:7+R()*6,c:PET[i%4]}))},
+    paper(x,y,dir,n=70){if(still)return;const c=['#ffb52e','#ff6fa3','#7fd6cf','#fff','#8f5cff','#4fd36b','#ff5d2e'];for(let i=0;i<n;i++){const a=-Math.PI/2+dir*(.15+R()*.75),v=(700+R()*900)*Math.min(1.25,H/760);add(P('slip',x,y,{t:-R()*.22,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:420,f:.965,va:4+R()*9,sw:60,life:3.2+R()*1.2,s:5+R()*5,c:c[i%7]}))}},
     coins(e,n=36){if(still||!e)return;const[x,y]=at(e);for(let i=0;i<n;i++){const a=-Math.PI/2+(R()-.5)*1.5,v=380+R()*420;add(P('coin',x,y,{t:-R()*.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:980,va:8+R()*9,life:2.3+R()*.6,s:8+R()*5,b:1}))}},
     fireworks(n=6){if(still)return;const e=ep;for(let i=0;i<n;i++)setTimeout(()=>{if(e!==ep)return;const x=W*(.12+R()*.76),y=H*(.12+R()*.36);api.ring([x,y],90,'#ffffff',3);api.burst([x,y],34+R()*16|0,[FEST[i%5],'#fff',FEST[(i+2)%5]],1.15)},i*230)},
     banner(t,sub=''){if(still)return;document.querySelectorAll('.banner').forEach(e=>e.remove());const d=document.createElement('div');d.className='banner';d.setAttribute('aria-hidden','true');d.innerHTML=`<b>${[...t].map((c,i)=>`<i style="animation-delay:${i*38}ms">${c===' '?'&nbsp;':c}</i>`).join('')}</b>${sub?`<span>${sub}</span>`:''}`;app.append(d);setTimeout(()=>d.remove(),2100)},
@@ -33,7 +35,7 @@ window.FX=(()=>{
     rise(list,step=45,from=34){if(still)return;[...list].forEach((e,i)=>e.animate([{opacity:0,translate:`0 ${from}px`,scale:.86},{opacity:1,translate:'0 0',scale:1}],{duration:520,delay:i*step,easing:'cubic-bezier(.2,1.35,.4,1)',fill:'backwards'}))},
     // size the party to the win: how many times the base stake came back
     win(net,base,from,host){const x=net/Math.max(1,base);api.petals(x>15?90:45);api.ring(from,260);api.burst(from,36);api.stars(from,12,90);
-      if(x>3)api.fireworks(x>15?10:5);if(x>6)api.coins(from,x>25?70:36);api.banner(x>25?'Jackpot!':x>10?'Huge win!':x>4?'Big win!':'You win!','+'+Math.round(net).toLocaleString('en-IN'))},
+      if(x>3)api.fireworks(x>15?10:5);if(x>6)api.coins(from,x>25?70:36);api.banner(api.words?.(x)||(x>25?'Jackpot!':x>10?'Huge win!':x>4?'Big win!':'You win!'),'+'+Math.round(net).toLocaleString('en-IN'))},
     num(e,v,f){const a=e.v??v;e.v=v;clearInterval(e.nt);if(still||a===v||document.hidden){e.textContent=f(v);return}api.pop(e);const t=performance.now();e.nt=setInterval(()=>{const k=Math.min(1,(performance.now()-t)/480);e.textContent=f(Math.round(a+(v-a)*(1-(1-k)**3)));if(k===1)clearInterval(e.nt)},32)}
   };
   if(!still){ // sky: paper lanterns drift up, rockets burst far away, embers float

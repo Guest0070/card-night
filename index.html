@@ -187,7 +187,7 @@ footer{background:var(--deep);padding:9px max(14px,env(safe-area-inset-right,0px
 <button id="b-raise" class="pink wide">Raise<span></span></button>
 <button id="b-no" hidden>Refuse<span>keep cards private</span></button>
 <button id="b-yes" class="gold" hidden>Accept<span>weaker hand packs</span></button>
-<button id="b-next" class="gold" hidden>Deal next hand</button>
+<button id="b-skip" class="white" hidden>Skip to the result</button><button id="b-next" class="gold" hidden>Deal next hand</button>
 </div></footer></section>
 </div>
 
@@ -245,7 +245,7 @@ fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:800;padding:0 0 7
 <li><b>Show:</b> with two players left, pay your normal bet to open both hands. A tie goes against whoever asked. A seen player can't ask a blind player for a show.</li>
 <li><b>All in:</b> if you can't cover the bet, put in what you have and everyone left shows at once. Ties split the pot.</li></ul>
 <h3>Variations</h3><ul id="varlist"></ul>
-<h3>Keyboard</h3><p>P pack, S see cards, C chaal or blind, R raise, W side show or show, N next hand.</p>
+<h3>Keyboard</h3><p>P pack, S see cards, C chaal or blind, R raise, W side show or show, K skip to the result after packing, N next hand.</p>
 </div></dialog>
 
 <dialog id="stats" aria-labelledby="sh"><div class="top"><h2 id="sh">Your stats</h2><button data-close>Close</button></div><div class="in"><div class="st" id="sgrid"></div><h3>This hand</h3><ul id="log"></ul><button class="sub" id="s-reset">Reset all chips and stats</button></div></dialog>
@@ -481,7 +481,7 @@ let G=null,P=[],dealer=0,run=0,want=null,log=[],phase='idle';
 const SP={relaxed:1.5,normal:1,quick:.5};
 let T=null; // the shared table while people play together, see K.room
 const spd=()=>T?T.sp:SP[S.speed];
-const pause=async ms=>{await sleep(ms*spd()*(!T&&P[0]?.packed&&!G?.over?.w?.length?.45:1));if(!T)await K.active('teen-patti')};
+const pause=async ms=>{await sleep(ms*spd()*(!T&&P[0]?.packed&&!G?.over?.w?.length?G?.fast?.03:.45:1));if(!T)await K.active('teen-patti')};
 const say=t=>{$('#msg').textContent=t};
 const note=t=>{log.push(t);say(t)};
 const seatEl=i=>i?$('.s'+i):$('#me');
@@ -530,6 +530,7 @@ function buttons(){
   const p=P[0],ask=want==='side',end=phase==='end',my=want==='move',inn=G&&!G.over&&p&&!p.packed&&p.dealt;
   for(const b of['#b-pack','#b-side','#b-bet','#b-raise'])$(b).hidden=ask||end;
   $('#b-see').hidden=ask||end||!(inn&&!p.seen)||G?.v==='blind';$('#b-yes').hidden=$('#b-no').hidden=!ask;$('#b-next').hidden=!end||!!T&&!T.host;
+  const skip=!T&&!!G&&!!p?.packed&&!G.over&&phase==='play';$('#b-skip').hidden=!skip;$('#b-skip').disabled=!!G?.fast;if(skip)for(const b of['#b-pack','#b-side','#b-bet','#b-raise'])$(b).hidden=true;
   btn('#b-see',inn&&!p.seen);btn('#b-pack',my);
   let st='';
   if(G&&p&&!end){
@@ -550,9 +551,9 @@ let give=null;
 const ask=k=>new Promise(r=>{want=k;give=v=>{want=null;give=null;r(v)};snd.turn();render()});
 const sync=()=>{if(T)return;S.chips=P[0].chips;save()};
 
-const chip=i=>fly('fly',spot(i),$('#potn'));
+const chip=i=>G?.fast?Promise.resolve():fly('fly',spot(i),$('#potn'));
 function tells(o){ // what one event sounds and reads like from seat 0. At a shared table every guest gets the same event with the seats turned
-  T?.emit(o);const{k,i,m,x,blind,to,yes}=o,you=i===0,n=you?'You':P[i]?.name,vb=(a,b)=>you?a:b;
+  T?.emit(o);K.fun?.move(o,P);const{k,i,m,x,blind,to,yes}=o,you=i===0,n=you?'You':P[i]?.name,vb=(a,b)=>you?a:b;
   if(k==='open'){const V=VAR[kind(G.v)];log=[];note(`${G.v==='classic'?'':V[0]+': '+V[1]+'. '}Everyone puts in ${fmt(G.ante)}.`);if(G.v!=='classic'&&(!T||K.view==='teen-patti'))FX.banner(V[0],V[1])}
   else if(k==='go')say(`${G.v==='classic'?'':VAR[kind(G.v)][2]+' '}${G.turn?P[G.turn].name+' starts.':'You start.'}`);
   else if(k==='ans'){if(!yes){bubble(i,'No');note(`${n} refused the side show.`)}else{bubble(i,'OK');if(you||to===0)snd.card()}}
@@ -563,7 +564,7 @@ function tells(o){ // what one event sounds and reads like from seat 0. At a sha
     const reason={packed:'Everyone else packed.',show:'',limit:'Pot limit reached, everyone shows. ',allin:'All in, everyone shows. '}[o.why];
     note(o.reveal.length?`${reason}${nm} ${pl?'win':'wins'} with ${handName(P[o.w[0]].cards,G.v).toLowerCase().replace(/^(?!high|\d)/,'a ')}.`:`${nm} ${pl?'win':'wins'}. ${reason}`)}
   else if(k==='m'){
-    if(m==='see'){snd.card();if(!you){bubble(i,'Looks');note(`${n} looked at the cards.`)}else log.push('You looked at your cards.');return}
+    if(m==='see'){snd.card();if(!you){bubble(i,'Looks');note(`${n} looked at the cards.`)}else{log.push('You looked at your cards.');if(P[0].cards?.[0]?.r)setTimeout(()=>K.fun?.peek(pct(P[0].cards,G.v)),420)}return}
     if(m==='pack'){snd.pack();bubble(i,'Pack');note(`${n} packed.`);return}
     bubble(i,m==='bet'?(blind?'Blind ':'Chaal ')+fmt(x):m==='raise'?'Raise '+fmt(x):m==='side'?'Side show?':m==='show'?'Show!':'All in!');
     note(m==='bet'?`${n} ${blind?vb('play','plays')+' blind':vb('play','plays')+' chaal'}, ${fmt(x)}.`:m==='raise'?`${n} ${vb('raise','raises')} to ${fmt(x)}${blind?' blind':''}.`:m==='side'?`${n} ${vb('ask','asks')} ${to===0?'you':P[to].name} for a side show.`:m==='show'?`${n} ${vb('pay','pays')} ${fmt(x)} for a show.`:`${n} ${vb('go','goes')} all in with ${fmt(x)}.`);
@@ -748,7 +749,7 @@ $('#b-pack').onclick=()=>mv('pack');$('#b-raise').onclick=()=>mv('raise');
 $('#b-bet').onclick=()=>mv(want==='move'&&!legal(G,0).ok?'allin':'bet');
 $('#b-side').onclick=()=>{if(want==='move')mv(legal(G,0).show?'show':'side')};
 $('#b-yes').onclick=()=>want==='side'&&give(true);$('#b-no').onclick=()=>want==='side'&&give(false);
-$('#b-next').onclick=()=>{if(phase==='end')playHand()};
+$('#b-next').onclick=()=>{if(phase==='end')playHand()};$('#b-skip').onclick=()=>{if(G&&P[0].packed){G.fast=true;buttons()}};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]'))return;const b=K.games[K.view]?.keys?.[e.key.toLowerCase()];if(b&&!$(b).hidden&&!$(b).disabled)$(b).click()});
 
 
@@ -788,7 +789,7 @@ const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardH
     away.splice(0).forEach(r=>r());
   },
   route(){if(K.booted&&K.loaded)K.show(location.hash.slice(1)||'home')}};
-K.games['teen-patti']={title:'Teen Patti',show(){render();if(!G&&!T&&!window.MP?.on)openLobby()},rules:()=>$('#rules').showModal(),stats:openStats,setup:()=>T||openLobby(),keys:{p:'#b-pack',s:'#b-see',c:'#b-bet',r:'#b-raise',w:'#b-side',n:'#b-next'},
+K.games['teen-patti']={title:'Teen Patti',show(){render();if(!G&&!T&&!window.MP?.on)openLobby()},rules:()=>$('#rules').showModal(),stats:openStats,setup:()=>T||openLobby(),keys:{p:'#b-pack',s:'#b-see',c:'#b-bet',r:'#b-raise',w:'#b-side',n:'#b-next',k:'#b-skip'},
   mp:{min:2,max:5,options:[{key:'variant',label:'Variation',list:OPT.variant,def:'classic'},{key:'boot',label:'Boot (ante per hand)',list:OPT.boot,def:100},{key:'stack',label:'Starting chips',list:[[50,'50 boots','short game'],[150,'150 boots','normal'],[400,'400 boots','long game']],def:150}],
     start(people,o){if(T)T.close();else if(G&&!G.over&&P[0]){S.chips+=P[0].put;save()} // a single player hand left open is void and its bets come back
       o={...o,boot:[10,100,1000].includes(+o.boot)?+o.boot:100,stack:+o.stack||150,variant:VAR[o.variant]||o.variant==='mix'?o.variant:'classic'};
@@ -832,5 +833,5 @@ window.claude?.hot?.snapshot?.(()=>({profile:S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script>
+<script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script><script src="art.js"></script><script src="fun.js"></script>
 <script>window.MP?.register?.('teen-patti',K.games['teen-patti'].mp);K.loaded=1;K.route()</script></body></html>

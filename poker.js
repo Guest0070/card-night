@@ -136,12 +136,12 @@ V.innerHTML=`<main class="stage p4" id="k-stage"><div class="tbl"><div class="cl
 <div class="pot"><div id="k-board"></div><span class="potn" id="k-pot">0</span><div class="msg" id="k-msg" role="status" aria-live="polite" style="margin-top:2px"></div></div><div id="k-seats"></div>
 <div class="me" id="k-me"><span class="say"></span><span class="hint" id="k-hint" hidden></span><div class="mine" id="k-mine" role="img"></div><div class="plate"><span class="dl" title="Dealer">D</span><span>You</span><b id="k-chips"></b><span class="tag"></span></div></div></main>
 <footer><p class="status" id="k-status"></p><div id="k-size"><button data-f="min">Min</button><button data-f=".5">Half pot</button><button data-f="1">Pot</button><input type="range" id="k-range" aria-label="Raise to"><button data-f="max">All in</button></div>
-<div class="acts"><button id="k-fold">Fold</button><button id="k-call" class="gold">Check<span></span></button><button id="k-raise" class="pink">Raise<span></span></button><button id="k-next" class="gold" hidden>Deal next hand</button></div></footer>`;
+<div class="acts"><button id="k-fold">Fold</button><button id="k-call" class="gold">Check<span></span></button><button id="k-raise" class="pink">Raise<span></span></button><button id="k-skip" class="white" hidden>Skip to the result</button><button id="k-next" class="gold" hidden>Deal next hand</button></div></footer>`;
 let T=null,G=null,P=[],dealer=0,run=0,give=null,phase='idle',log=[],to=0,bl=STAKES[0];
 const seat=i=>i?$('#k-seats .s'+i):$('#k-me'),spot=i=>i?seat(i).querySelector('.av'):$('#k-mine'),pot$=()=>$('#k-pot');
 const move=(c,a,b,ms,d)=>fly(c,a,b,ms,d,$('#k-stage'));
 const spd=()=>T?T.sp:K.SP[K.S.speed]; // T: the shared table while people play together, see K.room in index.html
-const pause=async ms=>{await sleep(ms*spd()*(!T&&P[0]?.folded&&!G?.over?.45:1));if(!T)await K.active(N)};
+const pause=async ms=>{await sleep(ms*spd()*(!T&&P[0]?.folded&&!G?.over?G?.fast?.03:.45:1));if(!T)await K.active(N)};
 const note=t=>{log.push(t);$('#k-msg').textContent=t};
 function say(i,t){const b=seat(i).querySelector('.say');b.textContent=t;b.classList.add('on');clearTimeout(b.t);b.t=setTimeout(()=>b.classList.remove('on'),1400*Math.max(.7,spd()))}
 const bank=()=>{if(T)return;K.S.pk.stack=P[0]?.chips||0;K.save()};
@@ -172,7 +172,7 @@ function render(){
       const h=[score&&score[0].toUpperCase()+score.slice(1),on&&p.bet?'bet '+fmt(p.bet):''].filter(Boolean).join(', ');$('#k-hint').hidden=!h;$('#k-hint').textContent=h}
   });
   const my=!!give,none=!P.length,end=phase==='end'||none,c=my?can(G,0):null,r=my&&c.raise;
-  for(const x of['#k-fold','#k-call','#k-raise'])$(x).hidden=end;$('#k-next').hidden=!end||!!T&&!T.host;$('#k-next').textContent=none?'Choose a table':'Deal next hand';$('#k-size').style.visibility=end?'hidden':'';
+  const skip=!T&&!!G&&!end&&!G.over&&!!P[0]?.folded;for(const x of['#k-fold','#k-call','#k-raise'])$(x).hidden=end||skip;$('#k-skip').hidden=!skip;$('#k-skip').disabled=!!G?.fast;$('#k-next').hidden=!end||!!T&&!T.host;$('#k-next').textContent=none?'Choose a table':'Deal next hand';$('#k-size').style.visibility=end?'hidden':'';
   $('#k-fold').disabled=$('#k-call').disabled=!my;$('#k-raise').disabled=!r;
   const L=(id,a,b)=>{$(id).firstChild.nodeValue=a;$(id).querySelector('span').textContent=b};
   L('#k-call',my&&c.call?(c.call===P[0].chips?'Call all in':'Call'):'Check',my&&c.call?fmt(c.call):'');
@@ -187,7 +187,7 @@ const snap=x=>{const c=can(G,0);if(x>=c.max)return c.max;return Math.max(c.min,M
 $('#k-range').oninput=e=>{to=snap(+e.target.value);const v=to;render();e.target.value=v};
 V.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(!give)return;const c=can(G,0),f=b.dataset.f;to=f==='min'?c.min:f==='max'?c.max:snap(G.cur+(potOf(G)+c.call)*+f);render()});
 const ans=(...a)=>{if(give){const g=give;give=null;g(a)}};
-$('#k-fold').onclick=()=>ans('fold');$('#k-call').onclick=()=>ans('call');$('#k-raise').onclick=()=>ans('raise',to);$('#k-next').onclick=()=>P.length?phase==='end'&&hand():T||setup();
+$('#k-fold').onclick=()=>ans('fold');$('#k-skip').onclick=()=>{if(G&&P[0].folded){G.fast=true;render()}};$('#k-call').onclick=()=>ans('call');$('#k-raise').onclick=()=>ans('raise',to);$('#k-next').onclick=()=>P.length?phase==='end'&&hand():T||setup();
 function tells(o){ // what one event sounds and reads like from seat 0, also on a guest's device
   T?.emit(o);const{k,i,m,x,paid,all,first}=o,you=i===0,v=(a,b)=>you?a:b,n=you?'You':P[i]?.name;
   if(k==='open'){log=[];note(`${G.s?P[G.s].name+' posts':'You post'} ${fmt(bl[0])}, ${G.b?P[G.b].name+' posts':'you post'} ${fmt(bl[1])}.`);$('#k-board').dataset.b='x'}
@@ -261,7 +261,7 @@ function setup(){
   b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);K.S.pk.stake=+d.get('stake');K.S.pk.opp=+d.get('opp');K.S.speed=d.get('speed');$('#gd').close();sit(K.S.pk.opp,STAKES[K.S.pk.stake]);hand()};
   const l=$('#k-leave');if(l)l.onclick=()=>{leave();setup()};const f=$('#k-fill');if(f)f.onclick=()=>{leave();K.refill();setup()};
 }
-K.games.poker={title:'Poker',setup:()=>T||setup(),reset(){P=[];G=null;leave()},show(){render();if(!P.length&&!window.MP?.on)setup()},keys:{f:'#k-fold',c:'#k-call',r:'#k-raise',n:'#k-next'},
+K.games.poker={title:'Poker',setup:()=>T||setup(),reset(){P=[];G=null;leave()},show(){render();if(!P.length&&!window.MP?.on)setup()},keys:{f:'#k-fold',c:'#k-call',r:'#k-raise',n:'#k-next',k:'#k-skip'},
   stats(){if(T)return T.log(log);const s=K.S.pk;K.dlg('Poker stats',K.grid([['Hands played',fmt(s.h||0)],['Hands won',fmt(s.w||0)],['Win rate',(s.h?Math.round((s.w||0)/s.h*100):0)+'%'],['Biggest pot won',fmt(s.big||0)],['Net chips',(s.net<0?'-':'')+fmt(Math.abs(s.net||0))]])+`<h3>This hand</h3><ul id="log">${log.map(t=>`<li>${K.esc(t)}</li>`).join('')||'<li>No hand dealt yet.</li>'}</ul>`)},
   rules(){const x=[['Royal and straight flush','five in a row, one suit',[[14,0],[13,0],[12,0],[11,0],[10,0]]],['Four of a kind','four of one rank',[[9,0],[9,1],[9,2],[9,3],[13,1]]],['Full house','three and a pair',[[12,0],[12,1],[12,2],[5,3],[5,0]]],['Flush','five of one suit',[[14,1],[11,1],[8,1],[6,1],[2,1]]],['Straight','five in a row, mixed suits',[[8,0],[7,1],[6,3],[5,2],[4,0]]],['Three of a kind','three of one rank',[[7,0],[7,1],[7,3],[13,0],[2,2]]],['Two pair','two different pairs',[[11,0],[11,1],[4,2],[4,3],[14,0]]],['Pair','two of one rank',[[10,0],[10,3],[13,2],[6,1],[3,0]]],['High card','none of these',[[14,2],[12,3],[9,0],[6,1],[3,2]]]];
     K.dlg('Texas Hold\'em',`<h3>How a hand runs</h3><ul><li>You get two private cards. Five shared cards come in three steps: three on the flop, then the turn, then the river.</li><li>There is a betting round before the flop and after each step. Fold, check or call, or raise any amount up to all your table chips.</li><li>A raise must be at least as big as the last one, unless you are all in.</li><li>The best five cards out of your seven win. Equal hands split the pot.</li><li>If someone is all in for less, they can only win the part of the pot they matched.</li><li>An ace can be high or low in a straight.</li></ul><h3>Hands, strongest first</h3>${x.map(([a,b,c])=>`<div class="rank"><span>${c.map(([r,s])=>K.cardHTML({r,s})).join('').replaceAll('class="card','style="--w:30px" class="card')}</span><div><b>${a}</b><br>${b}</div></div>`).join('')}<h3>Keyboard</h3><p>F fold, C check or call, R raise, N next hand.</p>`)}};

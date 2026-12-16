@@ -43,8 +43,10 @@ const MP=window.MP={on:false,host:false,me:null,people:[],waiting:[],game:null,o
   register(id,d){DEF[id]=d;if(MP.on&&screen==='room')draw()},
   send(to,d){if(!MP.on)return;MP.host?put(to,{k:'msg',d}):put(null,{k:'act',d})},
   state(fn){if(!MP.host)return;viewFn=fn;for(const p of MP.people)if(p.id!=='p1'&&p.here&&!p.gone)show1(p.id)},
+  fun(d){if(!MP.on||!okFun(d))return;MP.host?put(null,{k:'fun',from:'p1',d}):put(null,{k:'fun',d})}, // something thrown or said. Numbers and seat names only, never free text
   over(){if(MP.host&&MP.game)panel(true)},
   leave(now){if(!MP.on)return;if(now===true)return MP.host&&MP.game?toRoom():quit();askLeave()}};
+const okFun=d=>!d||typeof d!=='object'?null:d.t==='say'&&Number.isInteger(d.n)&&d.n>=0&&d.n<40?{t:'say',n:d.n}:d.t==='throw'&&Number.isInteger(d.w)&&d.w>=0&&d.w<20&&/^(p\d{1,4}|b:[A-Za-z]{1,12})$/.test(d.to)?{t:'throw',w:d.w,to:d.to}:null;
 const safe=(f,...a)=>{try{return f?.(...a)}catch(e){console.error(e)}};
 const def=()=>DEF[MP.game],put=(to,o)=>link?.send(to,o);
 const show1=id=>{const d=safe(viewFn,id);if(d!==undefined)put(id,{k:'view',n:round,d})};
@@ -73,6 +75,7 @@ function heard(id,o){ // anything a guest sends
   if(o.k==='hb'){if(o.q)put(id,{k:'hb'});return}
   if(o.k==='hi'){const f=look(o.face);if(p.face!==f){p.face=f;tell();paint()}else tell(id);return}
   if(o.k==='bye'){const l=link;drop(id,'left');setTimeout(()=>l?.kick(id),50);return}
+  if(o.k==='fun'){const d=okFun(o.d),n=Date.now();if(!d||n-(p.fn||0)<500)return;p.fn=n;for(const q of MP.people)if(q.id!=='p1'&&q.id!==id&&q.here&&!q.gone)put(q.id,{k:'fun',from:id,d});safe(MP.onfun,id,d);return}
   if(o.k==='act'&&MP.game&&MP.people.includes(p))safe(def()?.act,id,o.d)}
 const startMsg=()=>({k:'start',n:round,game:MP.game,opts:MP.opts,people:MP.people.map(bare)});
 function begin(g=pick()){
@@ -97,6 +100,7 @@ function plan(g){ // seats, bots, and why Start is off
 function told(o){
   if(!o||typeof o!=='object')return;
   if(o.k==='hb'){if(o.q)put(null,{k:'hb'});return}
+  if(o.k==='fun'){const d=okFun(o.d);if(d)safe(MP.onfun,String(o.from),d);return}
   if(o.k==='out')return gone('The host removed you from the table.');
   if(o.k==='end')return gone('The host closed the table.');
   if(o.k==='room'){const first=!room;room={pick:String(o.pick||''),opts:o.opts||{},playing:o.playing|0};MP.people=thaw(o.people);MP.waiting=thaw(o.waiting);hostName=MP.people[0]?.name||'the host';if(status!=='ok'||first){status='ok';since=0;stash()}
