@@ -14,7 +14,7 @@
    - MP.leave() asks first, MP.leave(true) does not. From a table the host's leave brings everyone back to the room; a guest leaves the room. */
 {
 const{$,$$,snd}=K,KEY='cardnight-friends-v1',SS='cardnight-room',SITE='https://guest0070.github.io/card-night/',HOLD=180000,MAXG=8,BIG=65536;
-const CFG=Object.assign({peer:null,hold:HOLD},window.MP_CFG); // MP_CFG={peer:{host,port,path}} points at another introducer, for tests or if the public one goes away
+const CFG=Object.assign({peer:null,hold:HOLD,relay:'wss://card-night-relay.guest0070.workers.dev'},window.MP_CFG); // MP_CFG={peer:{host,port,path}} points at another introducer, for tests or if the public one goes away
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=s=>[...String(s??'').replace(/'/g,'\u2019').replace(/[<>&"`\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202f\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim()].slice(0,14).join('').trim();
 const LOOKS=[...K.CAST.map(c=>c.f),
@@ -117,15 +117,26 @@ async function appHost(){
   window.__lan=s=>{let e;try{e=typeof s==='string'?JSON.parse(s):s}catch{return}if(link!==L)return;if(e.e==='join')joined(e.id,e.name,e.again);else if(e.e==='leave')dropped(e.id);else if(e.e==='msg'){let d=e.d;if(typeof d==='string')try{d=JSON.parse(d)}catch{return}heard(e.id,d)}};
   const L={kind:'app',code:String(r.code),urls:r.urls||[],send(to,o){const data=JSON.stringify(o);q=q.then(()=>T.invoke('lan_send',{to,data})).catch(()=>{})},kick(id){T.invoke('lan_kick',{id}).catch(()=>{})},stop(){q=q.then(()=>T.invoke('lan_stop')).catch(()=>{})}};
   if(!L.urls.length){L.stop();throw{say:'This phone is not on a Wi-Fi or hotspot yet. Turn one on, then try again.'}}return L}
-/* way two: browser to browser. PeerJS introduces the two, after that they talk directly */
+/* way two: over the internet. Messages pass through our relay (card-night-relay/), which works on mobile data too.
+   The host also listens the older way, browser to browser through PeerJS, for when the relay is down or a guest has an old version. */
+function relay(code,q){ // one socket with a pulse. on.* are set by the caller
+  const on={},R={on,ok:false,send(s){if(R.ok&&ws.readyState===1)ws.send(s)},close(){if(!done){done=true;clearInterval(t);try{ws.close()}catch{}}}};let ws,done=false,last=Date.now(),t;
+  const end=c=>{if(done)return;done=true;clearInterval(t);const was=R.ok;R.ok=false;try{ws?.close()}catch{}on.end?.(c,was)};
+  try{ws=new WebSocket(`${CFG.relay}/v1/${code}?${q}`)}catch{setTimeout(end,0,0);return R}
+  ws.onmessage=e=>{if(done)return;last=Date.now();if(e.data==='pong')return;if(/^!4\d{3}$/.test(e.data)||e.data==='!1000')return end(+e.data.slice(1));if(!R.ok){if(e.data==='ok'){R.ok=true;on.ok?.()}return}on.data?.(e.data)};
+  ws.onclose=e=>end(e.code);ws.onerror=()=>setTimeout(end,50,0);
+  let sent=Date.now();t=setInterval(()=>{const n=Date.now(),gap=n-sent;if(!R.ok){if(gap>7000)end(0);return}
+    if(gap<10000)return;if(last<sent&&gap<20000)return end(0);sent=n;try{ws.send('ping')}catch{}},1000); // a longer gap means the screen was off, so ask again first
+  return R}
+function pipe(send,shut){const f={};return{open:true,send(s){if(this.open)send(s)},close(){if(this.open){this.open=false;shut();f.close?.forEach(x=>x())}},gone(){if(this.open){this.open=false;f.close?.forEach(x=>x())}},on(e,x){(f[e]??=[]).push(x)},got(s){f.data?.forEach(x=>x(s))}}}
 const PRE='cardnight-';
 const lib=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>window.Peer?ok():no({say:'This browser can’t do that. Try Chrome, Safari or Firefox.'});s.onerror=()=>{s.remove();no({say:NONET})};document.head.append(s)});
 const NONET='No internet just now. This way of playing needs it for a moment to find your friends.',WALL='We found the table, but this network stops devices from talking to each other. Put everyone on one phone’s hotspot, or on the same Wi-Fi, and try again.';
 const newPeer=id=>new Peer(id,{debug:0,...CFG.peer});
 async function webHost(){
-  await lib();if(!window.Peer)throw{say:NONET};
-  return new Promise((ok,no)=>{let tries=0,open=false,dead=false,peer,wait=0;const G={},seen={};let next=2; // G: id -> live line, seen: token -> id
-    const L={kind:'web',code:'',send(to,o){const s=JSON.stringify({t:'m',d:o});for(const id in G)if(to===null||to===id)say(G[id].c,s)},kick(id){G[id]?.c.close()},cut(id){G[id]?.c.close()},forget(id){for(const t in seen)if(seen[t]===id)delete seen[t]},stop(){dead=true;say1('bye');setTimeout(()=>peer.destroy(),60)}};
+  try{await lib()}catch{}const p2p=!!window.Peer;if(!p2p&&!CFG.relay)throw{say:NONET};
+  return new Promise((ok,no)=>{let tries=0,open=false,dead=false,peer,wait=0,R=null,rw=0;const key=rand(24);const G={},seen={};let next=2; // G: id -> live line, seen: token -> id
+    const L={kind:'web',code:'',send(to,o){const s=JSON.stringify({t:'m',d:o});for(const id in G)if(to===null||to===id)say(G[id].c,s)},kick(id){G[id]?.c.close()},cut(id){G[id]?.c.close()},forget(id){for(const t in seen)if(seen[t]===id)delete seen[t]},stop(){dead=true;say1('bye');setTimeout(()=>{peer?.destroy();R?.send('x');const r=R;setTimeout(()=>r?.close(),200)},60)}};
     const say=(c,s)=>{try{c.open&&c.send(s)}catch{}},say1=t=>{for(const id in G)say(G[id].c,JSON.stringify({t}))};
     const line=c=>{let id=null,n=0,at=0;const hush=setTimeout(()=>c.close(),8000);
       c.on('data',s=>{const now=Date.now();if(now-at>1000){at=now;n=0}if(++n>40||typeof s!=='string'||s.length>BIG){if(n>200)c.close();return}let o;try{o=JSON.parse(s)}catch{return}if(!o)return;
@@ -135,10 +146,17 @@ async function webHost(){
           G[id]={c};say(c,JSON.stringify({t:'hello',id,token:tk}));joined(id,o.name,back);return}
         if(G[id]?.c!==c)return;if(o.t==='m')heard(id,o.d)});
       const off=()=>{clearTimeout(hush);if(id&&G[id]?.c===c){delete G[id];dropped(id)}};c.on('close',off);c.on('error',off);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')off()})};
-    const go=()=>{L.code=rand(6);peer=newPeer(PRE+L.code);const to=setTimeout(()=>fail({type:'network'}),15000);
-      const fail=e=>{if(open||dead)return;clearTimeout(to);peer.destroy();if(e.type==='unavailable-id'&&tries++<4)return go();dead=true;no({say:e.type==='browser-incompatible'?'This browser can’t host. Try Chrome, Safari or Firefox.':NONET})};
-      peer.on('open',()=>{wait=0;if(open)return;open=true;clearTimeout(to);ok(L)});peer.on('error',fail);peer.on('connection',line);
-      peer.on('disconnected',()=>{if(open&&!dead)setTimeout(()=>{if(!dead&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}},wait=Math.min(15000,wait*2||800))})};
+    const ready=()=>{if(!open&&!dead){open=true;ok(L)}};
+    const go=()=>{let down=0;const all=(p2p?1:0)+(CFG.relay?1:0);L.code=rand(6);let stale=false;
+      const bad=(again,say)=>{if(open||dead||stale)return;if(again){stale=true;peer?.destroy();R?.close();R=null;if(tries++<4)return go();dead=true;return no({say:NONET})}if(++down>=all){dead=true;peer?.destroy();no({say:say||NONET})}};
+      if(CFG.relay){const dial=()=>{if(dead||stale)return;const P={},r=R=relay(L.code,'as=host&key='+key);
+          r.on.ok=()=>{rw=0;ready()};
+          r.on.data=s=>{const id=s.slice(0,8),k=s[8];if(k==='+'){const c=P[id]=pipe(x=>r.send(id+'|'+x),()=>{r.send(id+'!');delete P[id]});line(c)}else if(k==='-'){const c=P[id];delete P[id];c?.gone()}else if(k==='|')P[id]?.got(s.slice(9))};
+          r.on.end=(code,was)=>{for(const id in P){const c=P[id];delete P[id];c.gone()}if(dead||stale)return;if(code===4403)return open?0:bad(true);if(!was&&!open)bad(false);setTimeout(dial,rw=Math.min(15000,rw*2||500))}};dial()}
+      if(p2p){const pr=peer=newPeer(PRE+L.code);let up=false,failed=false;
+        const fail=e=>{if(up||failed||stale)return;failed=true;clearTimeout(to);pr.destroy();if(e.type==='unavailable-id')return open?0:bad(true);bad(false,e.type==='browser-incompatible'&&!CFG.relay?'This browser can’t host. Try Chrome, Safari or Firefox.':NONET)},to=setTimeout(()=>fail({type:'network'}),15000);
+        pr.on('open',()=>{wait=0;if(up)return;up=true;clearTimeout(to);ready()});pr.on('error',fail);pr.on('connection',line);
+        pr.on('disconnected',()=>{if(up&&!dead)setTimeout(()=>{if(!dead&&pr.disconnected&&!pr.destroyed)try{pr.reconnect()}catch{}},wait=Math.min(15000,wait*2||800))})}};
     go()})}
 
 /* guest line, for both ways. It keeps trying for three minutes */
@@ -154,7 +172,7 @@ function guestLine(kind,code,addr,token){
     else if(o.t==='refused'){const back=!!L.token;dead=true;clearTimeout(guard);raw?.close();back?gone('That table has closed.'):L.fail?.(o.why)}
     else if(o.t==='bye'){dead=true;clearTimeout(guard);gone(o.why==='kicked'?'The host removed you from the table.':o.why==='replaced'?'You opened this table in another tab.':'The host closed the table.')}
     else if(o.t==='m'){if(o.d?.k==='room'){clearTimeout(guard);at=0;wait=0}told(o.d)}};
-  const open=()=>{if(dead)return;clearTimeout(retry);raw=(kind==='app'?wsLine:webLine)(L,frame,lost);guard=setTimeout(()=>lost('slow'),kind==='app'?7000:16000)};
+  const open=()=>{if(dead)return;clearTimeout(retry);raw=(kind==='app'?wsLine:CFG.relay?netLine:webLine)(L,frame,lost);guard=setTimeout(()=>lost('slow'),kind==='app'?7000:23000)};
   L.send=(to,o)=>{if(ready)raw?.send(JSON.stringify({t:'m',d:o}))};
   L.stop=()=>{dead=true;clearInterval(beat);clearTimeout(retry);clearTimeout(guard);raw?.close();raw=null};
   L.nudge=()=>{if(dead)return;if(at){wait=0;if(!raw)open()}else if(ready&&!L.ask){L.ask=Date.now();L.send(null,{k:'hb',q:1})}};
@@ -164,6 +182,10 @@ function guestLine(kind,code,addr,token){
 function wsLine(L,frame,lost){let ws,done=false;const off=w=>{if(!done){done=true;lost(w)}};
   try{ws=new WebSocket(`ws://${L.addr}/ws?code=${encodeURIComponent(L.code)}&name=${encodeURIComponent(me.name)}${L.token?'&token='+encodeURIComponent(L.token):''}`)}catch{setTimeout(off,0,'net');return{send(){},close(){done=true}}}
   ws.onmessage=e=>!done&&frame(e.data);ws.onclose=ws.onerror=()=>off('net');return{send(s){if(ws.readyState===1)ws.send(s)},close(){done=true;try{ws.close()}catch{}}}}
+function netLine(L,frame,lost){let old=null,done=false,met=false;const r=relay(L.code,'as=guest');
+  r.on.ok=()=>{met=true;r.send(JSON.stringify({t:'join',name:me.name,token:L.token||undefined}))};r.on.data=s=>!done&&frame(s);
+  r.on.end=c=>{if(done)return;if(met||c===4409||c===4429){done=true;return lost(c===4429?'full':'net')}old=webLine(L,frame,w=>{done=true;lost(w)})}; // not on the relay: try the older way
+  return{send(s){old?old.send(s):r.send(s)},close(){done=true;r.close();old?.close()}}}
 function webLine(L,frame,lost){let peer,c,done=false,met=false;const off=w=>{if(!done){done=true;setTimeout(()=>peer?.destroy(),0);lost(w)}};
   lib().then(()=>{if(done)return;if(!window.Peer)return off('none');peer=newPeer(PRE+'g-'+rand(12));const to=setTimeout(()=>off(peer.open?'wall':'none'),14000);
     peer.on('error',e=>{if(c?.open)return;clearTimeout(to);off(e.type==='peer-unavailable'?'code':e.type==='browser-incompatible'?'old':e.type==='webrtc'||met?'wall':'none')});
