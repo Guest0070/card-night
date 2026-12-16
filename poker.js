@@ -50,7 +50,7 @@ function go(G,i,m,to){
   if(m==='fold'){p.folded=true;if(alive(G).length===1)return finish(G)}
   else if(m==='call')x=put(p,c.call);
   else{if(!c.raise||to<c.min||to>c.max)throw Error('raise '+to);const inc=to-G.cur;if(inc>=G.minR){G.minR=inc;G.P.forEach(q=>q.acted=false)}x=put(p,to-p.bet);G.cur=to;G.raises++;G.lastR=i;if(!G.street)G.aggr=i}
-  if(!G.street&&m!=='fold'&&(x||m==='raise')){const sh=G.P.length<4?1.5:1;p.rng=Math.min(p.rng??1,m==='raise'?(G.raises>2?.12:.3)*sh:(G.raises>2?.2:G.raises>1?.4:.7)*sh)}
+  if(!G.street&&m!=='fold'&&(x||m==='raise')){const sh=G.P.length<4?1.5:1;p.rng=Math.min(p.rng??1,m==='raise'?(G.raises>2?.12:.3)*sh:(G.raises>2?.2:G.raises>1?.6:.92)*sh)}
   p.acted=true;seek(G,i);return x;
 }
 function deal(G){ // close the betting round
@@ -87,15 +87,16 @@ function equity(cards,board,ranges,DECK,N=320){ // chance to win against the han
     if(ok)w+=1/ties}
   return w/N;
 }
-// Four styles taken from real low-stakes tables: loose caller, loose raiser, careful raiser, steady regular.
+// Four styles: loose caller, loose raiser, careful raiser, steady regular. They play like friends at home: most stay in
+// to see a cheap flop, a normal raise loses one or two of them, and only a big raise clears the table.
 function bot(G,i,DECK){ // own cards and public information only
   const p=G.P[i],a=p.ai,c=can(G,i),r=Math.random,n=G.P.filter(p=>!p.out).length,L=alive(G),m=L.length-1,pot=potOf(G),mood=p.mood||0,to=x=>{x=Math.round(x/G.sb)*G.sb;return Math.max(c.min,Math.min(c.max,x>c.max*.7?c.max:x))};p.hard=r()*.35;
   const deep=c.call/(p.chips+p.bet||1),trust=1-.6*(G.lastR===0?G.read||0:0);
   if(!G.street){
-    const t=topOf(...p.cards)*(1+(r()-.5)*.24),d=(i-G.dealer+n)%n,sh={2:2,3:1.45,4:1.15}[n]||1,pos=n===2?1:d===0?1.3:d===1?.9:d===2?1.05:d===n-1?1.1:.85,V=Math.min(.92,a.vpip*pos*sh*(1+mood*.25)),R=Math.min(.6,a.pfr*pos*sh*(1+mood*.15)),lv=G.raises-1;
+    const t=topOf(...p.cards)*(1+(r()-.5)*.24),d=(i-G.dealer+n)%n,sh={2:2,3:1.45,4:1.15}[n]||1,pos=n===2?1:d===0?1.3:d===1?.9:d===2?1.05:d===n-1?1.1:.85,V=Math.min(.92,a.vpip*pos*sh*(1+mood*.25)),J=Math.min(.97,(.5+a.vpip*.9)*pos**.3*sh**.3*(1+mood*.1)),R=Math.min(.6,a.pfr*pos*sh*(1+mood*.15)),lv=G.raises-1;
     const limp=G.P.filter((q,k)=>k!==i&&!q.folded&&q.bet===G.bb&&k!==G.b).length,fold=c.call?['fold']:['call'];
-    if(lv<1){if(c.raise&&t<R)return['raise',to(G.bb*(2.3+r()*.9+limp))];if(t<V||r()<.03)return['call'];return fold}
-    let go=V*(lv===1?.74:.3/(lv-1))/(trust*.5+.5),price=c.call/G.bb;if(lv===1)go*=price>8?.55:price>4.5?.78:1;if(i===G.b&&lv===1)go*=1.3;if(p.bet>G.bb&&lv>1)go=Math.max(go,R*.5);
+    if(lv<1){if(c.raise&&t<R)return['raise',to(G.bb*(2.3+r()*.9+limp))];if(t<J+(c.call<G.bb?.08:0))return['call'];return fold} // a cheap look at the flop: nearly everyone at a home table takes it
+    let go=(lv===1?Math.max(V*.74,J*.8):V*.3/(lv-1))/(trust*.5+.5),price=c.call/G.bb;if(lv===1)go*=price>14?.3:price>8?.45:price>4.5?.72:1;if(i===G.b&&lv===1)go*=1.3;if(p.bet>G.bb&&lv>1)go=Math.max(go,R*.5);
     if(deep>.35)go=Math.min(go,(p.chips+p.bet<14*G.bb?.26:.1)*(a.call<.9?1.4:1)/trust);p.hard=Math.max(p.hard,1-Math.min(1,Math.abs(t-go)/.12));
     if(c.raise&&lv<4&&(t<R*(lv===1?.26:.1)||lv===1&&r()<a.bluff*.12&&t<V))return['raise',to(G.cur*(2.6+r()*.7)+pot*.1)];
     return t<go?['call']:fold;
