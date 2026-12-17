@@ -15,7 +15,7 @@ There is also a daily challenge and a daily wheel.
 Play it: https://guest0070.github.io/card-night/
 
 
-**Fun stuff:** 15 win shows, things to throw at other players, talkative bots, surprise visitors, levels, 23 trophies, and card backs and table cloths to unlock. Turn it down or off on the Fun stuff page. The code is in `fun.js`, the drawings in `art.js`.
+**Fun stuff:** 15 win shows, things to throw at other players, talkative bots, surprise visitors, levels, 23 trophies, 21 room themes, 27 card styles and 6 table cloths. Turn it down or off on the Fun stuff page. The code is in `fun.js`, the drawings in `art.js`, themes and card styles in `looks.js`.
 
 ## Play with friends
 
@@ -24,7 +24,7 @@ Teen Patti, poker, rummy and call break work on separate phones or browsers. Eac
 - **Over the internet:** open Play with friends on the website or in the app, host a table and share the code. Game messages pass through a small relay (`card-night-relay/`, a Cloudflare Worker), so it works across different networks, mobile data included. If the relay is down, the devices try to connect to each other directly.
 - **In the Android app:** host on the same Wi-Fi or a phone hotspot with no internet. Friends scan the QR code and can join from any browser.
 
-The Android app is in `card-night-android/`, written in Rust. [Download the APK](https://guest0070.github.io/card-night/download/card-night-1.3.1.apk) (Android 7.0 or newer).
+The Android app is in `card-night-android/`, written in Rust. [Download the APK](https://guest0070.github.io/card-night/download/card-night-1.4.0.apk) (Android 7.0 or newer).
 
 Open the file on your phone, allow installs from your browser when Android asks, then tap Install. It has not been tested on a real phone yet, so please open an issue if something breaks.
 

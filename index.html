@@ -5,7 +5,7 @@
 <meta name="claude:search" content="Twenty four single player card, table, arcade and puzzle games with shared play chips: Teen Patti (3 Patti) in fourteen variations, Texas Hold'em, Indian rummy, call break, blackjack, baccarat, Andar Bahar, Dragon Tiger, roulette, 7 up 7 down, video poker, three card poker, hi-lo, Klondike, spider, FreeCell, pyramid, TriPeaks, bubble shooter, match three, sudoku, falling blocks, gem merge and 3D mahjong, plus daily goals. It looks like a Diwali night with peacock blue walls, marigold garlands and bright tables.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Yatra+One&display=swap">
 <style>
-:root{color-scheme:light;--wall:#0b5560;--wall2:#0f6b75;--deep:#073c46;--rani:#b8155a;--rani2:#8d0c43;--gold:#ffb52e;--pale:#fff1f5;--ink:#3b0a20;--red:#c4122f;--show:'Yatra One',Georgia,serif}
+:root{color-scheme:light;--wall:#0b5560;--wall2:#0f6b75;--deep:#073c46;--rani:#b8155a;--rani2:#8d0c43;--gold:#ffb52e;--pale:#fff1f5;--ink:#3b0a20;--red:#c4122f;--r1:#083f4a;--r2:#16808a;--g1:#ff8a1f;--g2:#ffc93c;--g3:#a84400;--show:'Yatra One',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--wall);color:#fff;font:16px/1.4 Mukta,system-ui,sans-serif;overflow-x:clip;overflow-y:auto}
@@ -33,17 +33,17 @@ dialog[open]::backdrop{animation:fade .3s}@keyframes fade{from{opacity:0}}
 
 <style>
 #app{height:100%;min-height:520px;display:grid;grid-template-rows:auto minmax(0,1fr);position:relative;isolation:isolate;overflow:hidden}
-#scene{position:absolute;inset:0;z-index:-1;overflow:hidden;container-type:size;background:#0b5560}
+#scene{position:absolute;inset:0;z-index:-1;overflow:hidden;container-type:size;background:var(--wall)}
 #room{--u:max(100cqw,150cqh);position:absolute;top:0;left:calc(50% - var(--u)/2);width:var(--u);aspect-ratio:3/2}#room>*{position:absolute}#room>.bg{inset:0;width:100%;height:100%}#room>.gar{top:-.5%;width:14.833%;transform-origin:50% 2.381%}
 header{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--deep)}
 header h1{font:400 26px/1 var(--show);margin:0;white-space:nowrap;padding-top:4px}
-#tableinfo{color:#bfe4e6;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#hd{flex:1;display:flex;align-items:center;gap:12px}#tableinfo{color:var(--soft,#bfe4e6);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 header button{background:var(--wall2);border-radius:10px;padding:0 13px;font-size:15px}
-header button:hover{background:#15808b}
+header button:hover{filter:brightness(1.15)}
 .view{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 header button{display:flex;align-items:center;gap:7px;transition:background .2s,transform .15s}header button:hover{transform:translateY(-2px)}header button:active{transform:scale(.94)}#m-home{background:var(--gold);color:var(--ink)}#m-home:hover{background:#ffc75c}
 #m-sound[aria-pressed=false] .wv{display:none}
-@media(max-width:760px){header button span{display:none}header button{width:44px;padding:0!important;justify-content:center;flex:none}header h1{flex:1;white-space:normal!important;font-size:19px!important;line-height:1!important}#tableinfo{display:none}}
+@media(max-width:760px){header button span{display:none}header button{width:44px;padding:0!important;justify-content:center;flex:none}header h1{white-space:normal!important;font-size:19px!important;line-height:1!important;padding:0}#hd{flex-direction:column;align-items:stretch;gap:3px}#tableinfo{flex:none;font-size:13px;line-height:1.2}#tableinfo:empty{display:none}}@media(max-width:385px){header{gap:5px;padding-inline:9px}header button{width:40px}header h1{font-size:17px!important;white-space:nowrap!important}}
 #v-home{display:block;overflow-y:auto;overflow-x:clip;padding:clamp(54px,11vh,104px) clamp(14px,4vw,48px) 40px;height:100%}
 #v-home>*{max-width:1200px;margin-inline:auto}
 #v-home h2{font:400 clamp(36px,6vw,60px)/1.05 var(--show);margin-block:0 22px;text-align:center}#v-home h2 small{display:block;font:600 18px/1.4 Mukta,sans-serif;color:#ffd98e;margin-top:5px}
@@ -67,16 +67,17 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 </style>
 <div id="app">
 <div id="scene" aria-hidden="true"><div id="room"></div></div>
-<header><button id="m-home" aria-label="All games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>All games</span></button><h1>Card night</h1><span id="tableinfo"></span><button id="m-sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span>Sound on</span></button><button id="m-rules" aria-label="Rules"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1"/><circle cx="12" cy="12" r="10"/></svg><span>Rules</span></button><button id="m-stats" aria-label="Stats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Stats</span></button><button id="m-lobby" aria-label="Setup"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span>Setup</span></button></header>
+<header><button id="m-home" aria-label="All games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>All games</span></button><div id="hd"><h1>Card night</h1><span id="tableinfo"></span></div><button id="m-sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span>Sound on</span></button><button id="m-rules" aria-label="Rules"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1"/><circle cx="12" cy="12" r="10"/></svg><span>Rules</span></button><button id="m-stats" aria-label="Stats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Stats</span></button><button id="m-lobby" aria-label="Setup"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span>Setup</span></button></header>
 
 <style>
 .stage{position:relative;container-type:size;max-width:1240px;width:100%;margin:auto;height:100%}
-.tbl{position:absolute;inset:15% 7% 5%;border-radius:50%;background:#5b2413;box-shadow:0 22px 0 -4px #32110a,0 40px 40px -8px #0007;padding:clamp(8px,2cqmin,16px)}
+.tbl{position:absolute;inset:15% 7% 5%;border-radius:50%;background:var(--rail,#5b2413);box-shadow:0 22px 0 -4px var(--rail2,#32110a),0 40px 40px -8px #0007;padding:clamp(8px,2cqmin,16px)}
 .cloth{height:100%;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#d02268,var(--rani) 55%,var(--rani2));position:relative;overflow:hidden;box-shadow:inset 0 0 0 4px #ffb52e,inset 0 10px 26px #4a0523aa}
 .cloth::after{content:"";position:absolute;inset:3.2%;border-radius:50%;border:5px dotted #ff8fb6;opacity:.65}
 .rgl{position:absolute;left:50%;top:46%;width:min(74cqh,62cqw);transform:translate(-50%,-50%);opacity:.5}
 .pot{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);text-align:center;width:min(46cqw,330px);z-index:2}
 .potn{font:400 clamp(28px,7cqmin,50px)/1 var(--show);display:block}
+.mode{margin-bottom:7px;font-size:14px;line-height:1.15;color:#fff}.mode b{display:block;font:400 clamp(20px,4.6cqmin,32px)/1.1 var(--show);color:#ffe08a}
 .potl{font-size:15px;color:#ffd5e3}
 .pstack{height:38px;display:flex;justify-content:center;align-items:flex-end;gap:3px;margin-bottom:13px}
 .pile{display:flex;flex-direction:column-reverse}
@@ -115,10 +116,10 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 #scene.rest *{animation-play-state:paused}
 /* a card only needs its two 3D sides while it turns over. At rest it is flat, which saves two layers a card */
 .card.flat>div{transform:none!important;transform-style:flat;transition-property:--x,rotate,scale,translate!important}.card.flat .bk,.card.flat .fc{transform:none;backface-visibility:visible;-webkit-backface-visibility:visible}.card.flat.up .bk,.card.flat:not(.up) .fc{visibility:hidden}
-.card .bk{background:#fff;padding:calc(var(--w)*.06)}
+.card .bk{background:var(--fc,#fff);padding:calc(var(--w)*.06)}
 .card .bk svg{width:100%;height:100%;display:block;border-radius:calc(var(--w)*.06)}
-.card .fc{transform:rotateY(180deg);background:#fffdfb;color:#211519}
-.card .fc.r{color:var(--red)}
+.card .fc{transform:rotateY(180deg);background:var(--fc,#fffdfb);color:var(--fk,#211519)}.card .fc::before{content:"";position:absolute;inset:0;border-radius:inherit;border:calc(var(--w)*.035) solid var(--fb,transparent);pointer-events:none}
+.card .fc.r{color:var(--fr,var(--red))}
 .card .fc b{position:absolute;left:7%;top:4%;font:800 calc(var(--w)*.34)/.95 Mukta,sans-serif;text-align:center}
 .card .fc b+svg{position:absolute;left:8%;top:30%;width:22%}
 .card .fc .big{position:absolute;right:9%;bottom:8%;width:56%}
@@ -138,7 +139,7 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 .me .say{top:-4px}
 .hint{font-weight:600;font-size:15px;background:#fff;color:var(--ink);border-radius:9px;padding:2px 11px;margin-bottom:9px;white-space:nowrap}
 .fly{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--gold);border:4px dashed #fff;z-index:9;pointer-events:none;box-shadow:0 3px 5px #0006}
-.dealt{position:absolute;left:0;top:0;width:34px;height:48px;border-radius:4px;background:#0f6b75;border:3px solid #fff;z-index:9;pointer-events:none}
+.dealt{position:absolute;left:0;top:0;width:34px;height:48px;border-radius:4px;background:var(--dl,#0f6b75);border:3px solid var(--fc,#fff);z-index:9;pointer-events:none}
 .petal{position:absolute;top:-20px;width:14px;height:14px;border-radius:70% 10% 70% 40%;z-index:10;pointer-events:none}
 .p2 .s1{left:24%;top:23%}.p2 .s2{left:76%;top:23%}
 .p3 .s1{left:12%;top:49%}.p3 .s2{left:50%;top:17%}.p3 .s3{left:88%;top:49%}
@@ -150,14 +151,14 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 .clk.bar{inset:auto 6px -9px;height:6px;border-radius:3px;background:#0006;overflow:hidden}.clk.bar i{display:block;height:100%;border-radius:3px;transform-origin:0 50%}
 .mp .seat.turn .av::before{display:none}.mp .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mp .seat.out .av{opacity:.45;filter:grayscale(1)}
 .mpr{list-style:none;counter-reset:n;padding:0;margin:0 0 14px}.mpr li{counter-increment:n;display:flex;gap:12px;align-items:baseline;background:#fff;border-radius:11px;padding:9px 13px;margin-bottom:7px}.mpr li::before{content:counter(n);font:400 22px/1 var(--show);color:var(--rani)}.mpr b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mpr i{font-style:normal;font-weight:800;min-width:74px;text-align:right}.mpr .y{box-shadow:inset 0 0 0 2px var(--gold)}
-@container (max-height:430px){.pstack{display:none}.seat:not(.reveal) .minis{display:none}.msg{font-size:14px;min-height:34px}}
+@container (max-height:430px){.pstack:not(.has){display:none}.pstack.has{margin-bottom:3px}.tcard{--w:28px;font-size:13px;padding:2px 10px 2px 3px}.mode{margin-bottom:3px}.mode:has(+.has) span,.pstack.has~.potl{display:none}.pstack.has~.msg{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.seat:not(.reveal) .minis{display:none}.msg{font-size:14px;min-height:34px}}
 </style>
 <section class="view" id="v-home" hidden><h2>Card night<small id="h-chips"></small></h2><button id="h-motion"></button><button id="h-fill" hidden>Refill to 20,000 chips, free</button><nav id="jump" aria-label="Sections"></nav><div id="tiles"></div></section>
 
 <section class="view" id="v-teen-patti" hidden>
 <main id="stage" class="stage p4">
 <div id="table" class="tbl"><div id="cloth" class="cloth"><svg id="rangoli" class="rgl" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div></div>
-<div id="pot" class="pot"><div id="stack" class="pstack" aria-hidden="true"></div><span id="potn" class="potn">0</span><span id="potl" class="potl">in the pot</span><div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+<div id="pot" class="pot"><div id="mode" class="mode" hidden><b></b><span></span></div><div id="stack" class="pstack" aria-hidden="true"></div><span id="potn" class="potn">0</span><span id="potl" class="potl">in the pot</span><div id="msg" class="msg" role="status" aria-live="polite"></div></div>
 <div id="seats"></div>
 <div id="me" class="me"><span class="say"></span><span id="hint" class="hint" hidden></span><button id="mine" class="mine" aria-label="Your cards. Press to look."></button>
 <div class="plate"><span class="dl" title="Dealer">D</span><span>You</span><b id="mychips"></b><span class="tag"></span></div></div>
@@ -173,7 +174,7 @@ footer{background:var(--deep);padding:9px max(14px,env(safe-area-inset-right,0px
 .acts button span{display:block;font-weight:600;font-size:14px;margin-top:3px}
 .acts button:hover:not(:disabled){filter:brightness(1.12)}
 .acts button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #042a31}
-.acts button:disabled{background:#0c4a54;color:#8fb5b9;box-shadow:none}
+.acts button:disabled{background:var(--dis,#0c4a54);color:var(--dit,#8fb5b9);box-shadow:none}
 .acts .gold:not(:disabled){background:var(--gold);color:var(--ink)}
 .acts .pink:not(:disabled){background:#d4226b}
 .acts .white:not(:disabled){background:#fff;color:var(--ink)}
@@ -455,10 +456,10 @@ function setCards(box,cards,up,v){
 for(const t of['transitionend','transitioncancel'])document.addEventListener(t,e=>{const d=e.target,c=d.parentNode;if(e.propertyName==='transform'&&c?.classList?.contains('card')&&!d.getAnimations().some(a=>a.transitionProperty==='transform'))c.classList.add('flat')});
 { // room: arches, garlands, lamps. Whatever moves is its own element, so the compositor moves it without repainting the room
   const s=[],o=[],W=1200;
-  for(let k=0;k<5;k++){const x=k*260-50;s.push(`<path d="M${x} 800V300c0-70 50-90 105-150 55 60 105 80 105 150v500z" fill="#083f4a"/><path d="M${x+16} 800V306c0-58 42-76 89-128 47 52 89 70 89 128v494z" fill="#16808a"/><path d="M${x+16} 800V640c60-40 120-40 178 0v160z" fill="#0f6b75"/>`);
+  for(let k=0;k<5;k++){const x=k*260-50;s.push(`<path d="M${x} 800V300c0-70 50-90 105-150 55 60 105 80 105 150v500z" style="fill:var(--r1)"/><path d="M${x+16} 800V306c0-58 42-76 89-128 47 52 89 70 89 128v494z" style="fill:var(--r2)"/><path d="M${x+16} 800V640c60-40 120-40 178 0v160z" style="fill:var(--wall2)"/>`);
    for(let m=0;m<5;m++){const tx=x+40+m*33,ty=330+(m*47+k*31)%90;still?s.push(`<circle cx="${tx}" cy="${ty}" r="2.500" fill="#ffe7b0"/>`):FX.lamps.push([tx,ty,(m*.7+k*.45)%2.2])}}
-  for(let k=0;k<8;k++){const x0=0,n=13,s=o;s.push(`<svg class="gar" viewBox="-14 -4 178 168" style="left:${(k*150-14)/12}%;animation-delay:-${k*.7}s">`);for(let j=0;j<=n;j++){const t=j/n,x=x0+t*150,y=14+Math.sin(t*Math.PI)*52;s.push(`<circle cx="${x}" cy="${y+3}" r="9" fill="#a84400"/><circle cx="${x}" cy="${y}" r="9" fill="${j%3?'#ff8a1f':'#ffc93c'}"/><circle cx="${x-2}" cy="${y-2}" r="3.500" fill="#fff" opacity=".3"/>`)}
-   for(let j=0;j<7;j++)s.push(`<circle cx="${x0}" cy="${22+j*15}" r="${9-j*.5}" fill="${j%2?'#ffc93c':'#ff8a1f'}"/>`);s.push(`<path d="M${x0} 122c-12 12-9 26 0 36 9-10 12-24 0-36z" fill="#3c9a4b"/></svg>`)}
+  for(let k=0;k<8;k++){const x0=0,n=13,s=o;s.push(`<svg class="gar" viewBox="-14 -4 178 168" style="left:${(k*150-14)/12}%;animation-delay:-${k*.7}s">`);for(let j=0;j<=n;j++){const t=j/n,x=x0+t*150,y=14+Math.sin(t*Math.PI)*52;s.push(`<circle cx="${x}" cy="${y+3}" r="9" style="fill:var(--g3)"/><circle cx="${x}" cy="${y}" r="9" style="fill:var(${j%3?'--g1':'--g2'})"/><circle cx="${x-2}" cy="${y-2}" r="3.500" fill="#fff" opacity=".3"/>`)}
+   for(let j=0;j<7;j++)s.push(`<circle cx="${x0}" cy="${22+j*15}" r="${9-j*.5}" style="fill:var(${j%2?'--g2':'--g1'})"/>`);s.push(`<path d="M${x0} 122c-12 12-9 26 0 36 9-10 12-24 0-36z" fill="#3c9a4b"/></svg>`)}
   $('#room').innerHTML=`<svg class="bg" viewBox="0 0 ${W} 800">${s.join('')}</svg>`+o.join('');
   const ring=(n,r,f)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360/n*i})">${f(r)}</g>`).join('');
   $('#rangoli').innerHTML=`<g fill="none" stroke="#ff9fc1" stroke-width="1.300">${ring(16,0,()=>'<path d="M0-58C13-74 9-88 0-97-9-88-13-74 0-58z"/><circle cy="-80" r="3"/>')}${ring(8,0,()=>'<path d="M0-22C20-36 14-52 0-60-14-52-20-36 0-22z"/>')}<circle r="57"/><circle r="20"/></g><g fill="#ffb52e">${ring(16,0,()=>'<circle cy="-57" r="2"/>')}</g>`;
@@ -505,11 +506,12 @@ function piles(){
   return c.map((x,k)=>{const n=Math.min(6,Math.ceil((u-k)/4));return n>0?`<span class="pile">${`<i style="background:${x}"></i>`.repeat(n)}</span>`:''}).join('');
 }
 function render(){
+  {const v=VAR[G?kind(G.v):''],m=$('#mode');m.hidden=!v;if(v){m.firstChild.textContent=v[0];m.lastChild.textContent=v[1]}}
   if(K.view==='teen-patti')$('#tableinfo').textContent=`${G||(T?T.o:S).variant!=='mix'?VAR[kind(G?G.v:(T?T.o:S).variant)].slice(0,2).join(': '):'Surprise me'}, boot ${fmt(G?G.boot:(T?T.o:S).boot)}`;
   FX.num($('#mychips'),P[0]?P[0].chips:S.chips,fmt);
   if(G){FX.num($('#potn'),G.over?G.over.paid??G.pot:G.pot,fmt);
-    const k=$('#stack'),sk=(G.open?'o'+G.v:'')+(G.over?.done?'':Math.ceil(G.pot/G.boot/2));k.classList.toggle('has',!!G.open);
-    if(k.dataset.k!==sk){k.dataset.k=sk;if(G.open){if(!k.querySelector('.tcard')){k.innerHTML=`<div class="tcard"><div></div>${G.v[0]==='j'?'Joker':'Shared card'}</div>`;setCards(k.querySelector('.tcard div'),[G.open],true)}}else k.innerHTML=G.over?.done?'':piles()}}
+    const k=$('#stack'),sk=(G.open?'o'+G.v+G.open.r+'-'+G.open.s:'')+(G.over?.done?'':Math.ceil(G.pot/G.boot/2));k.classList.toggle('has',!!G.open);
+    if(k.dataset.k!==sk){k.dataset.k=sk;if(G.open){const id=G.v+G.open.r+'-'+G.open.s;if(k.querySelector('.tcard')?.dataset.id!==id){k.innerHTML=`<div class="tcard" data-id="${id}"><div></div>${G.v[0]==='j'?'Joker':'Shared card'}</div>`;setCards(k.querySelector('.tcard div'),[G.open],true)}}else k.innerHTML=G.over?.done?'':piles()}}
   P.forEach((p,i)=>{
     const e=seatEl(i),t=e.querySelector('.tag'),on=G&&p.cards;
     e.classList.toggle('turn',!!on&&!G.over&&phase==='play'&&(G.side?G.side.to===i:G.turn===i));
@@ -833,5 +835,5 @@ window.claude?.hot?.snapshot?.(()=>({profile:S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script><script src="art.js"></script><script src="fun.js"></script>
+<script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script><script src="art.js"></script><script src="looks.js"></script><script src="fun.js"></script>
 <script>window.MP?.register?.('teen-patti',K.games['teen-patti'].mp);K.loaded=1;K.route()</script></body></html>

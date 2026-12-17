@@ -130,7 +130,7 @@ const css=document.createElement('style');css.textContent=`
 #v-poker .mine{--w:clamp(58px,15cqmin,106px)}#v-poker .mine .card:nth-child(1){transform:rotate(-5deg)}#v-poker .mine .card:nth-child(2){transform:rotate(5deg)}
 #k-size{display:flex;gap:8px;align-items:center;justify-content:center;max-width:860px;margin:0 auto 8px;min-height:44px}
 #k-size input{flex:1 1 120px;height:44px;accent-color:#ffb52e;margin:0}
-#k-size button{background:#0f6b75;border-radius:10px;padding:0 12px;font-size:15px;white-space:nowrap}#k-size button:disabled{opacity:.45}
+#k-size button{background:var(--wall2);border-radius:10px;padding:0 12px;font-size:15px;white-space:nowrap}#k-size button:disabled{opacity:.45}
 @media(max-width:560px){#v-poker .tbl{inset:13% 3% 5%}#k-size{gap:5px}#k-size button{padding:0 9px;font-size:14px}#v-poker .acts{min-height:0}#v-poker .acts button{flex-basis:0}#v-poker .p4 .pot{top:49%}#v-poker .p4 .s1,#v-poker .p4 .s4{top:68%}#v-poker .p4 .s2,#v-poker .p4 .s3{top:18%}#v-poker .p2 .pot{top:52%}}
 @container (max-height:430px){#v-poker .hint{margin-bottom:2px}}`;document.head.append(css);
 V.innerHTML=`<main class="stage p4" id="k-stage"><div class="tbl"><div class="cloth">${K.rgl()}</div></div>
