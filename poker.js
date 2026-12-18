@@ -145,8 +145,8 @@ const spd=()=>T?T.sp:K.SP[K.S.speed]; // T: the shared table while people play t
 const pause=async ms=>{await sleep(ms*spd()*(!T&&P[0]?.folded&&!G?.over?G?.fast?.03:.45:1));if(!T)await K.active(N)};
 const note=t=>{log.push(t);$('#k-msg').textContent=t};
 function say(i,t){const b=seat(i).querySelector('.say');b.textContent=t;b.classList.add('on');clearTimeout(b.t);b.t=setTimeout(()=>b.classList.remove('on'),1400*Math.max(.7,spd()))}
-const bank=()=>{if(T)return;K.S.pk.stack=P[0]?.chips||0;K.save()};
-function leave(){if(P[0]){K.S.chips+=P[0].chips;P[0].chips=0}K.S.pk.stack=0;K.save();run++;give=null;G=null;P=[];phase='idle';$('#k-seats').innerHTML='';render()}
+const bank=()=>{if(!T)K.save()};K.stake(()=>{if(T)return 0;K.S.pk.stack=P[0]?.chips||0;return G&&!G.over&&P[0]?.put||0});
+function leave(){if(P[0]){K.S.chips+=P[0].chips;P[0].chips=0}run++;give=null;G=null;P=[];phase='idle';K.save();$('#k-seats').innerHTML='';render()}
 function sit(o,blinds){
   leave();bl=blinds;const buy=Math.min(bl[1]*100,K.S.chips);K.S.chips-=buy;const c=CAST.slice();while(c.length>o)c.splice(rnd(c.length),1);
   P=[{name:'You',chips:buy},...c.map(x=>({...x,chips:bl[1]*(70+rnd(61))}))];dealer=rnd(P.length);bank();seats();
@@ -173,7 +173,7 @@ function render(){
       const h=[score&&score[0].toUpperCase()+score.slice(1),on&&p.bet?'bet '+fmt(p.bet):''].filter(Boolean).join(', ');$('#k-hint').hidden=!h;$('#k-hint').textContent=h}
   });
   const my=!!give,none=!P.length,end=phase==='end'||none,c=my?can(G,0):null,r=my&&c.raise;
-  const skip=!T&&!!G&&!end&&!G.over&&!!P[0]?.folded;for(const x of['#k-fold','#k-call','#k-raise'])$(x).hidden=end||skip;$('#k-skip').hidden=!skip;$('#k-skip').disabled=!!G?.fast;$('#k-next').hidden=!end||!!T&&!T.host;$('#k-next').textContent=none?'Choose a table':'Deal next hand';$('#k-size').style.visibility=end?'hidden':'';
+  const skip=!T&&!!G&&!end&&phase!=='deal'&&!!P[0]?.folded;for(const x of['#k-fold','#k-call','#k-raise'])$(x).hidden=end||skip;$('#k-skip').hidden=!skip;$('#k-skip').disabled=!!(G?.fast||G?.over);$('#k-next').hidden=!end||!!T&&!T.host;$('#k-next').textContent=none?'Choose a table':'Deal next hand';$('#k-size').style.visibility=end?'hidden':'';
   $('#k-fold').disabled=$('#k-call').disabled=!my;$('#k-raise').disabled=!r;
   const L=(id,a,b)=>{$(id).firstChild.nodeValue=a;$(id).querySelector('span').textContent=b};
   L('#k-call',my&&c.call?(c.call===P[0].chips?'Call all in':'Call'):'Check',my&&c.call?fmt(c.call):'');
@@ -199,10 +199,10 @@ function tells(o){ // what one event sounds and reads like from seat 0, also on 
     else if(m==='call'&&!paid){K.tone(300,.06);say(i,'Check');note(`${n} ${v('check','checks')}.`)}
     else{snd.chip();const w=m==='call'?'call':first?'bet':'raise';say(i,all?'All in!':w==='call'?'Call':`${w==='bet'?'Bet':'Raise'} ${fmt(x)}`);note(all?`${n} ${v('are','is')} all in.`:w==='call'?`${n} ${v('call','calls')} ${fmt(paid)}.`:w==='bet'?`${n} ${v('bet','bets')} ${fmt(x)}.`:`${n} ${v('raise','raises')} to ${fmt(x)}.`)}}
 }
-const sweep=who=>{snd.chip();return Promise.all(who.map(i=>move('fly',spot(i),pot$(),330)))};
+const sweep=who=>{if(G?.fast)return;snd.chip();return Promise.all(who.map(i=>move('fly',spot(i),pot$(),330)))};
 async function dealt(me){if(!K.still)for(let k=0;k<2;k++){await Promise.all(P.map((_,j)=>{const i=(G.dealer+1+j)%P.length;return P[i].out?0:sleep(j*55*spd()).then(()=>{if(me===run){snd.card();return move('dealt',pot$(),spot(i),230)}})}));if(me!==run)return}}
 function cheer(){
-  const o=G.over,win=P[0].won>0;win?snd.win():snd.lose();if(T&&K.view!==N)return;
+  const o=G.over,win=P[0].won>0;if(!P[0].out){win?snd.win():snd.lose();K.over(N,P[0].won===P[0].put?null:win&&P[0].won>P[0].put)}if(T&&K.view!==N)return;
   if(win&&P[0].won>P[0].put)FX.win(P[0].won-P[0].put,bl[1]*2,pot$());else{o.w.forEach(i=>{FX.burst(spot(i),18);FX.ring(spot(i),110)});if(!P[0].folded)FX.shake($('#k-mine'))}
   return Promise.all(o.w.flatMap(i=>[0,1,2].map(k=>move('fly',pot$(),spot(i),460,k*70))))}
 const first$=()=>snap(G.cur+(potOf(G)+can(G,0).call)*.5); // where the raise slider starts

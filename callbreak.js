@@ -60,7 +60,7 @@ const dealt=()=>{$('#c-trick').innerHTML='';FX.banner('Round '+M.round,'spades a
 const bade=i=>{snd.chip();note(`${name(i)} ${i?'bids':'bid'} ${M.bids[i]}.`);render()};
 async function taken(w){const t=mt;if(!K.still){const a=(w?seat(w).querySelector('.av'):$('#c-me')).getBoundingClientRect(),b=$('#c-trick').getBoundingClientRect();[...$('#c-trick').children].forEach(e=>e.animate([{},{transform:`translate(${a.left+a.width/2-b.left}px,${a.top+a.height/2-b.top}px) scale(.25) rotate(200deg)`,opacity:.3}],{duration:330,easing:'ease-in',fill:'forwards'}));await sleep(320);if(!t&&mt)await table.wait(()=>mt,N)}}
 const swept=w=>{$('#c-trick').innerHTML='';K.tone(w?420:880,.1);const z=w?seat(w).querySelector('.av'):$('#c-me');FX.ring(z,90);if(!w){FX.burst(z,16);if(M.won[0]===M.bids[0]){FX.stars(z,12,80);FX.floaty(z,'Bid made!')}}};
-const scored=x=>{note(x>0?`You bid ${M.bids[0]} and took ${M.won[0]}. ${one(x)} points.`:`You bid ${M.bids[0]} but took ${M.won[0]}. ${one(x)} points.`);x>0?(snd.win(),FX.petals(40)):(snd.lose(),FX.shake($('#c-me')))};
+const scored=x=>{note(x>0?`You bid ${M.bids[0]} and took ${M.won[0]}. ${one(x)} points.`:`You bid ${M.bids[0]} but took ${M.won[0]}. ${one(x)} points.`);x>0?(snd.win(),FX.petals(40)):(snd.pack(),FX.shake($('#c-me')))};
 async function round(me){
   const tb=mt;M.round++;M.dealer=(M.dealer+1)%4;const d=K.shuffle();M.h=[0,1,2,3].map(()=>d.splice(-13).sort((a,b)=>[0,1,2,3].indexOf(a.s)-[0,1,2,3].indexOf(b.s)||b.r-a.r));M.bids=[0,0,0,0];M.won=[0,0,0,0];M.gone=[];M.T=[];M.turn=(M.dealer+1)%4;phase='busy';
   tb?.say({k:'deal'});dealt();await pause(1300);
@@ -72,8 +72,8 @@ async function round(me){
     await taken(w);if(me!==run)return;swept(w);L=w;render()}
   const r=M.bids.map((b,i)=>pts(b,M.won[i]));M.rows.push(r.map((p,i)=>[M.bids[i],M.won[i],p]));r.forEach((p,i)=>M.tot[i]+=p);tb?.say({k:'end'});scored(r[0]);
   if(M.round<5||tb){phase='round';render();return true}
-  const rank=[0,1,2,3].sort((a,b)=>M.tot[b]-M.tot[a]),place=M.tot.filter(x=>x>M.tot[0]).length,same=M.tot.filter(x=>x===M.tot[0]).length,prize=[2.5,1.5,0,0],got=Math.floor(prize.slice(place,place+same).reduce((a,b)=>a+b,0)*M.fee/same);K.S.chips+=got;const s=K.S.cb;s.n=(s.n||0)+1;if(!place)s.w=(s.w||0)+1;s.best=Math.max(s.best??-999,M.tot[0]);s.net=(s.net||0)+got-M.fee;K.save();M.over=1;phase='end';
-  note(`${rank[0]?name(rank[0])+' wins':'You win'} the game with ${one(M.tot[rank[0]])}. You finish ${['first','second','third','fourth'][place]}.`);render();if(got>M.fee)FX.win(got-M.fee,M.fee/(place?1:6),$('#c-me'));await pause(1500);if(me===run&&K.view===N&&!$('#gd').open)sheet();
+  const rank=[0,1,2,3].sort((a,b)=>M.tot[b]-M.tot[a]),place=M.tot.filter(x=>x>M.tot[0]).length,same=M.tot.filter(x=>x===M.tot[0]).length,prize=[2.5,1.5,0,0],got=Math.floor(prize.slice(place,place+same).reduce((a,b)=>a+b,0)*M.fee/same);K.S.chips+=got;M.over=1;const s=K.S.cb;s.n=(s.n||0)+1;if(!place)s.w=(s.w||0)+1;s.best=Math.max(s.best??-999,M.tot[0]);s.net=(s.net||0)+got-M.fee;K.save();phase='end';
+  note(`${rank[0]?name(rank[0])+' wins':'You win'} the game with ${one(M.tot[rank[0]])}. You finish ${['first','second','third','fourth'][place]}.`);render();if(got>M.fee)FX.win(got-M.fee,M.fee/(place?1:6),$('#c-me'));else snd.lose();K.over(N,got>M.fee);await pause(1500);if(me===run&&K.view===N&&!$('#gd').open)sheet();
 }
 /* shared table */
 const low=(h,T)=>legal(h,T).slice().sort((a,b)=>(a.s===0)-(b.s===0)||a.r-b.r)[0],wire=c=>({r:c.r,s:c.s});
@@ -91,16 +91,17 @@ async function show(d,e){const t=mt,ok=()=>t===mt;if(t.rd!==d.rd){K.shut();t.rd=
   if(e?.k==='bid'){if(e.i)K.say(seat(e.i),'Bid '+M.bids[e.i]);bade(e.i);return}if(e?.k==='end')scored(d.rw[d.rw.length-1][0][2]);render();if(M.over)final()}
 async function host(t){while(t.on){if(!await round(run))return;if(M.round>4){await t.pace(3500);break}const g=t.gap(9e3);render();await g;K.shut();if(t.stop)break}if(!t.on)return;M.over=1;phase='end';t.send();render();final()}
 const places=()=>K.places(mt.who,M.tot,one);
-function final(){const t=mt;if(t.shown||K.view!==N)return;t.shown=1;const p=places(),me=p.find(x=>x[2]);note(`${p[0][0]} ${p[0][2]?'win':'wins'} the game with ${p[0][1]}.`);K.board('Final standings',p,tally());if(me[3]===1){snd.win();FX.petals(70);FX.fireworks(5)}K.after()}
+function final(){const t=mt;if(t.shown||K.view!==N)return;t.shown=1;const p=places(),me=p.find(x=>x[2]);note(`${p[0][0]} ${p[0][2]?'win':'wins'} the game with ${p[0][1]}.`);K.board('Final standings',p,tally());K.over(N,me?.[3]===1);if(me?.[3]===1){snd.win();FX.petals(70);FX.fireworks(5)}K.after()}
 const closed=()=>{if(!mt)return;mt.close();mt=null;run=++uid;if(old){({B,M,phase,run,give}=old);note(old.msg);old=null}sit();$('#c-hand').dataset.k='-';$('#c-bids').innerHTML='';relay();render();table.wake()};
 window.MP?.register?.(N,{min:2,max:4,options:[],
   start(people,opts){if($('#gd').open)$('#gd').close();if(mt)mt.close();else old={B,M,phase,run,give,msg:$('#c-msg').textContent};run=++uid;M=null;B=[];give=null;phase='busy';$('#c-seats').innerHTML=$('#c-trick').innerHTML=$('#c-bids').innerHTML='';note('');
     const t=mt=K.share({name:N,people,opts:{...opts,bots:'fill'},max:4,view,show,clock:i=>i?seat(i)?.querySelector('.plate'):$('#c-me .plate'),tick(){if(mt===t&&(phase==='round'||phase==='end'))$('#c-status').textContent=ended();if(t.host)B.forEach((b,i)=>{const o=!t.here(i+1);if(b.off!==o){b.off=o;render()}})}});render();
     if(t.host){B=t.cast(t.who);sit();M={fee:0,round:0,dealer:rnd(4),tot:[0,0,0,0],rows:[]};host(t)}},
   view(d){mt?.take(d)},act(id,d){mt?.act(id,d)},left(){mt?.beat()},back(){mt?.beat();mt?.send()},stop:closed});
-const tally=()=>`<table class="sheet"><tr><th></th>${[0,1,2,3].map(i=>`<th>${name(i)}</th>`).join('')}</tr>${M.rows.map((r,k)=>`<tr><td>${k+1}</td>${r.map(([b,w,p])=>`<td>${one(p)}<br><small>${w} of ${b}</small></td>`).join('')}</tr>`).join('')}<tr><td>Total</td>${M.tot.map(t=>`<td>${one(t)}</td>`).join('')}</tr></table>`;
+const tally=()=>`<table class="sheet"><tr><th></th>${[0,1,2,3].map(i=>`<th>${K.esc(name(i))}</th>`).join('')}</tr>${M.rows.map((r,k)=>`<tr><td>${k+1}</td>${r.map(([b,w,p])=>`<td>${one(p)}<br><small>${w} of ${b}</small></td>`).join('')}</tr>`).join('')}<tr><td>Total</td>${M.tot.map(t=>`<td>${one(t)}</td>`).join('')}</tr></table>`;
 function sheet(){if(!M)return;K.dlg(M.over?'Final score':'Score sheet',tally())}
-function begin(fee){const me=run=++uid;give=null;K.S.chips-=fee;K.save();B=K.cast(3);sit();M={fee,round:0,dealer:rnd(4),tot:[0,0,0,0],rows:[]};round(me)}
+K.stake(()=>{const m=mt?old?.M:M;return m&&!m.over&&m.fee||0});
+function begin(fee){const me=run=++uid;give=null;K.S.chips-=fee;B=K.cast(3);sit();M={fee,round:0,dealer:rnd(4),tot:[0,0,0,0],rows:[]};K.save();round(me)}
 function setup(){if(mt)return sheet();const s=K.S.cb,ch=K.S.chips;let f=FEE.includes(s.fee)?s.fee:500;if(ch<f)f=100;const mid=M&&!M.over,b=K.dlg('Call break',`${K.wallet()}<form><fieldset><legend>Entry for the game</legend>${K.opts('fee',FEE.map(x=>[x,fmt(x),`first place pays ${fmt(x*2.5)}`,ch<x]),f)}</fieldset>${K.speeds()}<button class="cta" ${ch<100?'disabled style="opacity:.5"':''}>Sit down and play</button>${mid?'<p style="margin:12px 0 0">A new game gives up the one you are in, with its entry.</p>':''}</form>`);K.wire(b,setup);
   b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);s.fee=+d.get('fee');K.S.speed=d.get('speed');$('#gd').close();if(mid)s.net=(s.net||0)-M.fee;begin(s.fee)}}
 $('#c-next').onclick=()=>{if(mt)M.over?MP.over():mt.skip();else if(phase==='round')round(run);else setup()};$('#c-stop').onclick=()=>{if(mt?.host&&phase==='round'){mt.stop=1;mt.skip()}};$('#c-score').onclick=sheet;

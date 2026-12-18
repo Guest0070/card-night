@@ -46,7 +46,7 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 @media(max-width:760px){header button span{display:none}header button{width:44px;padding:0!important;justify-content:center;flex:none}header h1{white-space:normal!important;font-size:19px!important;line-height:1!important;padding:0}#hd{flex-direction:column;align-items:stretch;gap:3px}#tableinfo{flex:none;font-size:13px;line-height:1.2}#tableinfo:empty{display:none}}@media(max-width:385px){header{gap:5px;padding-inline:9px}header button{width:40px}header h1{font-size:17px!important;white-space:nowrap!important}}
 #v-home{display:block;overflow-y:auto;overflow-x:clip;padding:clamp(54px,11vh,104px) clamp(14px,4vw,48px) 40px;height:100%}
 #v-home>*{max-width:1200px;margin-inline:auto}
-#v-home h2{font:400 clamp(36px,6vw,60px)/1.05 var(--show);margin-block:0 22px;text-align:center}#v-home h2 small{display:block;font:600 18px/1.4 Mukta,sans-serif;color:#ffd98e;margin-top:5px}
+#v-home h2{font:400 clamp(36px,6vw,60px)/1.05 var(--show);margin-block:0 22px;text-align:center}#v-home h2 small{display:block;font:600 18px/1.4 Mukta,sans-serif;color:#ffd98e;margin:8px auto 0;width:fit-content;background:var(--deep);border-radius:20px;padding:2px 16px}
 #v-home h3{font:400 26px/1.1 var(--show);margin-block:26px 12px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;perspective:1100px}
 .tile{--rx:0deg;--ry:0deg;position:relative;overflow:hidden;border-radius:20px;border:4px solid var(--gold);padding:14px 10px 15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-height:212px;font-weight:600;font-size:15px;line-height:1.25;box-shadow:0 8px 0 #0005;transition:transform .18s;transform:rotateX(var(--rx)) rotateY(var(--ry))}
@@ -151,6 +151,8 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 .clk.bar{inset:auto 6px -9px;height:6px;border-radius:3px;background:#0006;overflow:hidden}.clk.bar i{display:block;height:100%;border-radius:3px;transform-origin:0 50%}
 .mp .seat.turn .av::before{display:none}.mp .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mp .seat.out .av{opacity:.45;filter:grayscale(1)}
 .mpr{list-style:none;counter-reset:n;padding:0;margin:0 0 14px}.mpr li{counter-increment:n;display:flex;gap:12px;align-items:baseline;background:#fff;border-radius:11px;padding:9px 13px;margin-bottom:7px}.mpr li::before{content:counter(n);font:400 22px/1 var(--show);color:var(--rani)}.mpr b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mpr i{font-style:normal;font-weight:800;min-width:74px;text-align:right}.mpr .y{box-shadow:inset 0 0 0 2px var(--gold)}
+@media(max-height:500px) and (min-width:560px){#app{min-height:300px}header{padding-block:4px}.view:has(>footer):not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(190px,30vw,270px)}.view>footer{overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center}.view>footer>*{width:100%;flex:none}.view>footer>div:not(.acts){flex-wrap:wrap}.view>footer .acts:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.view>footer .acts button{width:100%;min-width:0;min-height:48px;padding-inline:4px}.view>footer .acts button:not([hidden]):not(:has(~button:not([hidden]))):nth-child(odd){grid-column:1/-1}.view>footer #k-size{margin-bottom:0}} /* a phone on its side: buttons beside the table */
+dialog.away{text-align:center}.away p{font-size:17px}
 @container (max-height:430px){.pstack:not(.has){display:none}.pstack.has{margin-bottom:3px}.tcard{--w:28px;font-size:13px;padding:2px 10px 2px 3px}.mode{margin-bottom:3px}.mode:has(+.has) span,.pstack.has~.potl{display:none}.pstack.has~.msg{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.seat:not(.reveal) .minis{display:none}.msg{font-size:14px;min-height:34px}}
 </style>
 <section class="view" id="v-home" hidden><h2>Card night<small id="h-chips"></small></h2><button id="h-motion"></button><button id="h-fill" hidden>Refill to 20,000 chips, free</button><nav id="jump" aria-label="Sections"></nav><div id="tiles"></div></section>
@@ -305,8 +307,11 @@ function raw(c,v){
   if(q===3)return 5*4096+14*256;
   if(q===2)return 5*4096+n[0].r*256;
   if(n[0].r===n[1].r)return 5*4096+n[0].r*256;
-  let m=0;for(const x of DECK){if(n.some(y=>y.r===x.r&&y.s===x.s))continue;m=Math.max(m,base([n[0],n[1],x]))}
-  return m;
+  const[hi,lo]=n[0].r>n[1].r?n:[n[1],n[0]],d=hi.r-lo.r,s=hi.s,o=(hi.s===lo.s?hi.s:hi.s+1)%4,at=r=>base([hi,lo,{r,s:r===hi.r?(s+1+((s+1)%4===lo.s))%4:o}]); // one joker, two different ranks: only a few cards can be the best completion
+  const run=d===1?[hi.r<14?hi.r+1:0,lo.r>2?lo.r-1:14]:d===2?[hi.r-1]:hi.r===14&&lo.r<4?[5-lo.r]:[];if(hi.r===3&&lo.r===2)run.push(14);if(hi.r===14&&lo.r===13)run[0]=12;
+  if(run.some(Boolean))return Math.max(...run.filter(Boolean).map(at));
+  if(hi.s===lo.s){let r=14;while(r===hi.r||r===lo.r)r--;return at(r)}
+  return at(hi.r);
 }
 NAMES.push('2-3-5 special');
 const score=(c,v)=>v==='muflis'?-raw(c,v):raw(c,v);
@@ -467,16 +472,29 @@ for(const t of['transitionend','transitioncancel'])document.addEventListener(t,e
 
 /* sound */
 let ac=null;
-function tone(f,d,t=0,type='triangle',v=.12){if(!S.sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
+function tone(f,d,t=0,type='triangle',v=.12){if(!S.sound||!ac||document.hidden)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
 function swish(){if(!S.sound||!ac)return;const n=ac.sampleRate*.07|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=2600;g.gain.value=.16;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()}
 const snd={chip(){tone(1900,.06);tone(2500,.08,.05)},card:swish,turn(){tone(660,.12,0,'sine',.08)},pack(){tone(220,.15,0,'sine',.12)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.28,i*.1))},lose(){tone(330,.2,0,'sine');tone(247,.35,.16,'sine')}};
 addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}});
 document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
 
 /* saved profile */
-const KEY='teenpatti-v1',FRESH=()=>({chips:20000,bought:20000,pk:{},bj:{},so:{},hg:{},rm:{},cb:{},ar:{},day:{},rd:{},hands:0,won:0,big:0,best:null,bestP:0,sound:true,hint:true,variant:'classic',boot:100,opp:4,speed:'normal'});
-let S=FRESH();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const KEY='teenpatti-v1',FRESH=()=>({chips:20000,bought:20000,pk:{},bj:{},so:{},hg:{},rm:{},cb:{},ar:{},day:{},rd:{},hands:0,won:0,big:0,best:null,bestP:0,sound:true,hint:true,variant:'classic',boot:100,opp:4,speed:'normal',play:0});
+let S=FRESH(),moved=false; // moved: the game was opened in a newer tab, which now owns the saved profile
+const stakes=[],stamp=()=>S.play=stakes.reduce((a,f)=>a+(f()||0),0); // S.play: chips lying in a solo round right now. start() gives them back if the page closed mid round
+const save=()=>{if(moved)return;stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const own=(o,k)=>Object.hasOwn(o,k),num=(v,d,lo=0,hi=1e15)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
+function mend(o){ // an old, odd or damaged save: keep every part that makes sense, replace only what doesn't
+  const f=FRESH();if(!o||typeof o!=='object'||Array.isArray(o))return f;const s={...f,...o};
+  for(const k of['pk','bj','so','hg','rm','cb','ar','day','rd'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};
+  for(const k of['pk','bj','rm','cb','rd'])for(const q in s[k])if(typeof s[k][q]==='string'||s[k][q]===null)delete s[k][q];
+  for(const k of['so','hg','ar'])for(const q in s[k]){const v=s[k][q];if(!v||typeof v!=='object'||Array.isArray(v)){if(typeof v!=='number')delete s[k][q];continue}for(const z in v)if(z!=='lv'&&z!=='now'&&(typeof v[z]==='string'||v[z]===null))delete v[z]}
+  s.chips=Math.floor(num(o.chips,f.chips));s.bought=num(o.bought,s.chips);for(const k of['hands','won','big','bestP','play'])s[k]=num(o[k],0);
+  s.opp=[2,3,4].includes(o.opp)?o.opp:4;s.boot=[10,100,1000].includes(o.boot)?o.boot:100;if(!own(SP,s.speed))s.speed='normal';if(!own(VAR,s.variant)&&s.variant!=='mix')s.variant='classic';
+  for(const k of['sound','hint'])if(typeof s[k]!=='boolean')s[k]=true;
+  if(!Array.isArray(s.best)||s.best.length!==3||!s.best.every(c=>c&&c.r>1&&c.r<15&&c.s>=0&&c.s<4)){s.best=null;s.bestP=0}
+  if(![0,1,2].includes(s.pk.stake))delete s.pk.stake;s.pk.stack=num(s.pk.stack,0);return s;
+}
 
 let G=null,P=[],dealer=0,run=0,want=null,log=[],phase='idle';
 const SP={relaxed:1.5,normal:1,quick:.5};
@@ -508,17 +526,18 @@ function piles(){
 function render(){
   {const v=VAR[G?kind(G.v):''],m=$('#mode');m.hidden=!v;if(v){m.firstChild.textContent=v[0];m.lastChild.textContent=v[1]}}
   if(K.view==='teen-patti')$('#tableinfo').textContent=`${G||(T?T.o:S).variant!=='mix'?VAR[kind(G?G.v:(T?T.o:S).variant)].slice(0,2).join(': '):'Surprise me'}, boot ${fmt(G?G.boot:(T?T.o:S).boot)}`;
-  FX.num($('#mychips'),P[0]?P[0].chips:S.chips,fmt);
+  FX.num($('#mychips'),P[0]?P[0].chips-(P[0].due||0):S.chips,fmt);
   if(G){FX.num($('#potn'),G.over?G.over.paid??G.pot:G.pot,fmt);
     const k=$('#stack'),sk=(G.open?'o'+G.v+G.open.r+'-'+G.open.s:'')+(G.over?.done?'':Math.ceil(G.pot/G.boot/2));k.classList.toggle('has',!!G.open);
     if(k.dataset.k!==sk){k.dataset.k=sk;if(G.open){const id=G.v+G.open.r+'-'+G.open.s;if(k.querySelector('.tcard')?.dataset.id!==id){k.innerHTML=`<div class="tcard" data-id="${id}"><div></div>${G.v[0]==='j'?'Joker':'Shared card'}</div>`;setCards(k.querySelector('.tcard div'),[G.open],true)}}else k.innerHTML=G.over?.done?'':piles()}}
+  else{const k=$('#stack');if(k.dataset.k){k.dataset.k=k.innerHTML='';k.classList.remove('has')}FX.num($('#potn'),0,fmt)}
   P.forEach((p,i)=>{
     const e=seatEl(i),t=e.querySelector('.tag'),on=G&&p.cards;
     e.classList.toggle('turn',!!on&&!G.over&&phase==='play'&&(G.side?G.side.to===i:G.turn===i));
     e.classList.toggle('packed',!!on&&p.packed);e.classList.toggle('win',!!G?.over?.w.includes(i));
     t.hidden=!on;t.className='tag'+(p.packed?' out':p.seen?' seen':'');t.textContent=p.packed?'Packed':p.seen?'Seen':'Blind';
     e.querySelector('.dl').hidden=!G||G.dealer!==i;
-    if(i){FX.num(e.querySelector('.plate b'),p.chips,fmt);const up=on&&(p.shown||p.peek);e.classList.toggle('reveal',!!up);
+    if(i){FX.num(e.querySelector('.plate b'),p.chips-(p.due||0),fmt);const up=on&&(p.shown||p.peek);e.classList.toggle('reveal',!!up);
       setCards(e.querySelector('.minis'),on&&p.dealt?p.cards:null,up,G?.v);
       let h=e.querySelector('.hn');if(up&&!h){h=document.createElement('span');h.className='hn';e.append(h)}if(h){h.hidden=!up;if(up)h.textContent=handName(p.cards,G.v)}}
     else{setCards($('#mine'),on&&p.dealt?p.cards:null,p.seen||p.shown,G?.v);const up=on&&p.dealt&&(p.seen||p.shown);$('#hint').hidden=!up;
@@ -532,7 +551,7 @@ function buttons(){
   const p=P[0],ask=want==='side',end=phase==='end',my=want==='move',inn=G&&!G.over&&p&&!p.packed&&p.dealt;
   for(const b of['#b-pack','#b-side','#b-bet','#b-raise'])$(b).hidden=ask||end;
   $('#b-see').hidden=ask||end||!(inn&&!p.seen)||G?.v==='blind';$('#b-yes').hidden=$('#b-no').hidden=!ask;$('#b-next').hidden=!end||!!T&&!T.host;
-  const skip=!T&&!!G&&!!p?.packed&&!G.over&&phase==='play';$('#b-skip').hidden=!skip;$('#b-skip').disabled=!!G?.fast;if(skip)for(const b of['#b-pack','#b-side','#b-bet','#b-raise'])$(b).hidden=true;
+  const skip=!T&&!!G&&!!p?.packed&&!end&&phase!=='deal';$('#b-skip').hidden=!skip;$('#b-skip').disabled=!!(G?.fast||G?.over);if(skip)for(const b of['#b-pack','#b-side','#b-bet','#b-raise'])$(b).hidden=true;
   btn('#b-see',inn&&!p.seen);btn('#b-pack',my);
   let st='';
   if(G&&p&&!end){
@@ -579,7 +598,7 @@ async function doMove(i,m){
   const blind=!P[i].seen,to=m==='side'?legal(G,i).prev:null,x=act(G,i,m);
   if(G.over)G.over.paid=G.pot;
   tells({k:'m',i,m,x,blind,to});if(you)sync();
-  if(G.over){const o=G.over;G.over=null;const sh=o.reveal.map(k=>P[k]);sh.forEach(q=>q.shown=false);const part=o.w.map((k,j)=>o.amt+(j<o.paid-o.amt*o.w.length?1:0));o.w.forEach((k,j)=>P[k].chips-=part[j]);phase='wait';render();await chip(i);await pause(450);if(me!==run)return;o.w.forEach((k,j)=>P[k].chips+=part[j]);G.over=o;return}
+  if(G.over){const o=G.over;G.over=null;const sh=o.reveal.map(k=>P[k]);sh.forEach(q=>q.shown=false);o.w.forEach((k,j)=>P[k].due=o.amt+(j<o.paid-o.amt*o.w.length?1:0));G.paid=true;phase='wait';render();await chip(i);await pause(450);if(me!==run)return;P.forEach(q=>delete q.due);G.over=o;return} // the winnings are in the stacks already, due only keeps them off the screen until the cards are shown
   render();await chip(i);
   if(m==='side'){
     if(me!==run)return;await pause(500);if(me!==run)return;const yes=T&&(!to||P[to].id)?await T.wait(to,'side',false):to===0?await ask('side'):aiAccept(G,to);if(me!==run)return;
@@ -618,7 +637,7 @@ async function playHand(){
 }
 function cheer(){ // the winner's chips, sounds and sparks
   const o=G.over,win=o.w.includes(0);
-  win?snd.win():snd.lose();if(T&&K.view!=='teen-patti')return;if(win)FX.win(o.amt-P[0].put,G.boot*2,$('#potn'));else{o.w.forEach(i=>{FX.burst(spot(i),18);FX.ring(spot(i),110)});if(!P[0].packed)FX.shake($('#mine'))}
+  if(!P[0].out){win?snd.win():snd.lose();K.over('teen-patti',win)}if(T&&K.view!=='teen-patti')return;if(win)FX.win(o.amt-P[0].put,G.boot*2,$('#potn'));else{o.w.forEach(i=>{FX.burst(spot(i),18);FX.ring(spot(i),110)});if(!P[0].packed&&!P[0].out)FX.shake($('#mine'))}
   return Promise.all(o.w.flatMap(i=>[0,1,2,3].map(k=>fly('fly',$('#potn'),spot(i),480,k*70))));
 }
 async function finish(me){
@@ -650,7 +669,7 @@ function room(c,people,o){ // c: the game's side, {id,acts,next,P,seat,seats,sta
     view(s,abs){const P=c.P,n=P.length,t=j=>j==null||j<0?j:(j-s+n)%n,now=abs?0:Date.now(),a=T.ask;
       return{g:c.id,n:T.n,ev:T.ev.map(([k,o])=>{const e={...o};if(o.i!=null)e.i=t(o.i);if(o.to!=null)e.to=t(o.to);if(o.who)e.who=o.who.map(t);return[k,e]}),
         ask:a&&{i:t(a.i),kind:a.kind,q:a.q,left:a.end-now,len:a.len},nx:T.nx&&T.nx-now,hold:T.hold,fin:T.fin&&T.fin.map(([a,b,d,i])=>[a,b,d,i===s?1:0]),
-        P:P.map((_,j)=>{const k=(j+s)%n,p=P[k];return{name:p.nick,face:p.face,bot:p.bot?1:0,gone:T.gone(p),chips:p.chips,buys:p.buys,out:!!p.out,away:!!p.away,...c.card(p,k,s)}}),G:c.view(t,s)}},
+        P:P.map((_,j)=>{const k=(j+s)%n,p=P[k];return{name:p.nick,face:p.face,bot:p.bot?1:0,gone:T.gone(p),chips:p.chips-(p.due||0),buys:p.buys,out:!!p.out,away:!!p.away,...c.card(p,k,s)}}),G:c.view(t,s)}},
     push(force){if(!host||!c.P.length)return;const id=c.P.map((p,i)=>p.id&&i?i:0).filter(Boolean),k=JSON.stringify(id.map(i=>T.view(i,1)));if(k===last&&!force)return;last=k;
       MP.state(id=>{const i=c.P.findIndex(p=>p.id===id);return i>0?T.view(i):undefined})},
     take(d){if(host||!d||d.g!==c.id)return;const now=Date.now(),all=d.n<T.n||d.n-T.n>d.ev.length?[]:d.ev.filter(e=>e[0]>T.n).map(e=>e[1]),
@@ -698,8 +717,8 @@ function room(c,people,o){ // c: the game's side, {id,acts,next,P,seat,seats,sta
   return K.tbl=T;
 }
 const C={id:'teen-patti',get acts(){return $('#acts')},get next(){return $('#b-next')},get P(){return P},seat:seatEl,seats:buildSeats,hand:playHand,render,
-  get stack(){return T.o.boot*T.o.stack},get need(){return T.o.boot*(T.o.variant==='fourx'?4:1)},get live(){return!!G&&!G.over},
-  idle(){run++;G=null;phase='idle';P.forEach(p=>{p.cards=null;p.dealt=false});say('');render()},
+  get stack(){return T.o.boot*T.o.stack},get need(){return T.o.boot*(T.o.variant==='fourx'?4:1)},get live(){return!!G&&!G.over&&!G.paid},
+  idle(){run++;G=null;phase='idle';P.forEach(p=>{delete p.due;p.cards=null;p.dealt=false});say('');render()},
   mine(a){want=a?a.kind:null;give=a?v=>{want=null;give=null;a.done(v)}:null;if(a?.fresh)snd.turn()},
   card:(p,k,s)=>({seen:p.seen,packed:p.packed,blinds:p.blinds,put:p.put,shown:p.shown,dealt:p.dealt,peek:G?.peek?.includes(s)&&G.peek.includes(k)&&k!==s,
     cards:p.cards&&(p.shown||k===s&&p.seen||G?.peek?.includes(s)&&G.peek.includes(k))?p.cards.map(({r,s})=>({r,s})):p.cards?p.cards.length:0}),
@@ -720,7 +739,7 @@ function openLobby(){
   $('#o-hint').checked=S.hint;for(const k in OPT)$('#o-'+k).innerHTML=OPT[k].map(([v,t,d])=>`<label><input type="radio" name="${k}" id="o-${k}-${v}" value="${v}" ${sel[k]===v?'checked':''} ${k==='boot'&&!usable(v)?'disabled':''}><b>${t}</b>${d}</label>`).join('');
   $('#o-hint').checked=S.hint;$('#l-chips').textContent=fmt(S.chips);$('#l-refill').hidden=S.chips>=2000;$('#l-go').disabled=!usable(10);$('#l-go').style.opacity=usable(10)?1:.5;
   const mid=!!G&&!G.over;$('#l-close').hidden=!G||(!mid&&P[0].chips<G.boot);$('#l-close').textContent=mid?'Back to hand':'Back';$('#l-warn').hidden=!mid;
-  if(!$('#lobby').open)$('#lobby').showModal();
+  if(!$('#lobby').open){$('#lobby').showModal();$($('#l-go').disabled?'#l-refill':'#l-go').focus({preventScroll:true});$('#lobby').scrollTop=0}
 }
 $('#lobby').addEventListener('cancel',()=>{if($('#l-close').hidden)setTimeout(()=>K.show('home'))});
 $('#l-close').onclick=()=>$('#lobby').close();
@@ -738,7 +757,7 @@ function openStats(){
   $('#sgrid').innerHTML=c.map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');$('#log').innerHTML=log.map(t=>`<li>${esc(t)}</li>`).join('')||'<li>No hand dealt yet.</li>';$('#s-reset').textContent='Reset all chips and stats';$('#stats').showModal();
 }
 let armed=0;
-$('#s-reset').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Press again to erase everything';return}armed=0;const k=S;S={...FRESH(),motion:k.motion,sound:k.sound,hint:k.hint,speed:k.speed};save();$('#stats').close();log=[];sit();for(const g in K.games)K.games[g].reset?.();openLobby()};
+$('#s-reset').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Press again to erase everything';return}armed=0;const k=S;S={...FRESH(),motion:k.motion,sound:k.sound,hint:k.hint,speed:k.speed,...k.fun?.on&&{fun:{on:k.fun.on}}};$('#stats').close();log=[];sit();for(const g in K.games)K.games[g].reset?.();save();K.fun?.dress?.();render();openLobby()};
 $('#ranks').innerHTML=[['Trail','three of a kind, 0.24% of deals',[[14,0],[14,1],[14,3]]],['Pure sequence','a run in one suit, 0.22%',[[12,1],[11,1],[10,1]]],['Sequence','a run in mixed suits, 3.26%',[[9,0],[8,3],[7,2]]],['Colour','one suit, no run, 4.96%',[[13,3],[9,3],[5,3]]],['Pair','two of a rank, 16.94%',[[10,2],[10,1],[4,0]]],['High card','nothing else, 74.39%',[[14,2],[11,3],[6,0]]]].map(([a,b,c])=>`<div class="rank"><span>${c.map(([r,s])=>cardHTML({r,s})).join('')}</span><div><b>${a}</b><br>${b}</div></div>`).join('');
 $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
@@ -752,7 +771,7 @@ $('#b-bet').onclick=()=>mv(want==='move'&&!legal(G,0).ok?'allin':'bet');
 $('#b-side').onclick=()=>{if(want==='move')mv(legal(G,0).show?'show':'side')};
 $('#b-yes').onclick=()=>want==='side'&&give(true);$('#b-no').onclick=()=>want==='side'&&give(false);
 $('#b-next').onclick=()=>{if(phase==='end')playHand()};$('#b-skip').onclick=()=>{if(G&&P[0].packed){G.fast=true;buttons()}};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]'))return;const b=K.games[K.view]?.keys?.[e.key.toLowerCase()];if(b&&!$(b).hidden&&!$(b).disabled)$(b).click()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open],#tray'))return;const b=K.games[K.view]?.keys?.[e.key.toLowerCase()];if(b&&!$(b).hidden&&!$(b).disabled)$(b).click()});
 
 
 /* shell shared by every game */
@@ -781,8 +800,9 @@ const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardH
   wallet:()=>`<div class="wal"><span>Your play chips</span><b>${fmt(S.chips)}</b></div>${S.chips<2000?'<button type="button" class="sub" id="g-fill">Refill to 20,000 chips, free</button>':''}`,
   wire(b,again){const f=b.querySelector('#g-fill');if(f)f.onclick=()=>{K.refill();again()}},
   noop(){},
+  stake(f){stakes.push(f)},over(id,win){K.fun?.over?.(id,win)}, // stake: chips a game holds in a running solo round. over: a round ended, win is true, false or null for neither
   show(n){
-    if(n!=='home'&&!K.games[n])n='home';const ch=K.view!==n;K.view=n;if(ch){FX.clear();$$('dialog[open]').forEach(d=>d.close())}
+    if(n!=='home'&&!own(K.games,n))n='home';const ch=K.view!==n;K.view=n;if(ch){FX.clear();$$('dialog[open]:not(.away)').forEach(d=>d.close())}
     $$('.view').forEach(v=>v.hidden=v.id!=='v-'+n);$('header h1').textContent=n==='home'?'Card night':K.games[n].title;
     for(const i of['#m-rules','#m-stats','#m-lobby','#m-home'])$(i).hidden=n==='home';K.info('');soundBtn();
     if(location.hash.slice(1)!==(n==='home'?'':n))try{location.hash=n==='home'?'':n}catch{}
@@ -791,10 +811,11 @@ const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardH
     away.splice(0).forEach(r=>r());
   },
   route(){if(K.booted&&K.loaded)K.show(location.hash.slice(1)||'home')}};
+K.stake(()=>!T&&G&&!G.over&&!G.paid&&P[0]?.put||0);
 K.games['teen-patti']={title:'Teen Patti',show(){render();if(!G&&!T&&!window.MP?.on)openLobby()},rules:()=>$('#rules').showModal(),stats:openStats,setup:()=>T||openLobby(),keys:{p:'#b-pack',s:'#b-see',c:'#b-bet',r:'#b-raise',w:'#b-side',n:'#b-next',k:'#b-skip'},
   mp:{min:2,max:5,options:[{key:'variant',label:'Variation',list:OPT.variant,def:'classic'},{key:'boot',label:'Boot (ante per hand)',list:OPT.boot,def:100},{key:'stack',label:'Starting chips',list:[[50,'50 boots','short game'],[150,'150 boots','normal'],[400,'400 boots','long game']],def:150}],
-    start(people,o){if(T)T.close();else if(G&&!G.over&&P[0]){S.chips+=P[0].put;save()} // a single player hand left open is void and its bets come back
-      o={...o,boot:[10,100,1000].includes(+o.boot)?+o.boot:100,stack:+o.stack||150,variant:VAR[o.variant]||o.variant==='mix'?o.variant:'classic'};
+    start(people,o){if(T)T.close();else if(G&&!G.over&&!G.paid&&P[0]){S.chips+=P[0].put;G=null;save()} // a single player hand left open is void and its bets come back
+      o={...o,boot:[10,100,1000].includes(+o.boot)?+o.boot:100,stack:+o.stack||150,variant:own(VAR,o.variant)||o.variant==='mix'?o.variant:'classic'};
       run++;G=null;P=[];want=give=null;phase='idle';log=[];say('');if($('#lobby').open)$('#lobby').close();T=room(C,people,o);P=T.seat(5);dealer=rnd(P.length);buildSeats();if(K.view!=='teen-patti')K.show('teen-patti');render();if(T.host)playHand()},
     view(d){T?.take(d)},act(id,d){T?.host&&T.reply(id,d)},left(id){T?.host&&T.left(id)},back(id){T?.host&&T.back(id)},
     stop(){if(!T)return;T.close();T=null;log=[];say('');sit()}}};
@@ -826,12 +847,14 @@ addEventListener('hashchange',()=>{const n=location.hash.slice(1)||'home';if(n!=
 
 function start(d){
   let o=d?.profile;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(o&&Number.isFinite(o.chips))S={...FRESH(),...o};if(!VAR[S.variant]&&S.variant!=='mix')S.variant='classic';
-  for(const k of['pk','bj','so','hg','rm','cb','ar','day','rd'])if(!S[k]||typeof S[k]!=='object')S[k]={};
-  if(S.pk.stack){S.chips+=S.pk.stack;S.pk.stack=0;save()}
+  S=mend(o);const back=S.pk.stack+S.play;S.pk.stack=S.play=0;if(back){S.chips+=back;save()}
+  const me=Math.random().toString(36).slice(2),tab=KEY+'-tab';try{localStorage.setItem(tab,me)}catch{}
+  addEventListener('storage',e=>{if(e.key!==tab||!e.newValue||e.newValue===me||moved)return;moved=true; // two tabs would overwrite each other's chips, so the newest one plays and this one waits
+    const d=document.createElement('dialog');d.className='away';d.innerHTML='<div class="in"><h2>Open in another tab</h2><p>Card night is running in a newer tab. Your chips and progress are there.</p><button class="cta">Play here instead</button></div>';d.oncancel=e=>e.preventDefault();d.onclose=()=>d.showModal();d.querySelector('button').onclick=()=>location.reload();document.body.append(d);
+    const ask=()=>window.MP?.on?setTimeout(ask,1000):d.showModal();ask()}); // a table with friends in this tab may finish first
   sit();K.booted=1;K.route();
 }
-window.claude?.hot?.snapshot?.(()=>({profile:S}));
+window.claude?.hot?.snapshot?.(()=>(stamp(),{profile:S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

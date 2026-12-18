@@ -50,11 +50,11 @@ const FACE=[[0,0],[0,-90],[-90,0],[90,0],[0,90],[0,180]];
 function house(o){
   const id=o.id,V=K.mount(id,`<main class="hs"><div class="felt" style="--felt:radial-gradient(ellipse at 50% 30%,${o.bg[0]},${o.bg[1]})">${K.rgl()}<div class="play">${o.html}</div><div class="hmsg" role="status" aria-live="polite"><b></b><span></span></div><div class="spots" style="grid-template-columns:repeat(${o.cols||o.spots.length},minmax(0,1fr))">${o.spotHTML||o.spots.map(([k,t,d,sp])=>`<button class="spot" data-s="${k}" ${sp?`style="grid-column:span ${sp}"`:''}>${t}<small>${d}</small></button>`).join('')}</div><div class="trail" aria-label="Recent results"></div></div></main>
   <footer class="hsf"><p class="status"></p><div class="tray">${CH.map(([v,c])=>`<button data-c="${v}" style="background:${c}" aria-label="Chip ${v}">${v>=1000?v/1000+'k':v}</button>`).join('')}</div><div class="acts base"><button data-a="clear">Clear</button><button data-a="dbl">Double</button><button data-a="go" class="gold">${o.go||'Deal'}<span></span></button></div><div class="acts pick" hidden></div></footer>`);
-  const q=s=>V.querySelector(s),spots=[...V.querySelectorAll('.spot')],name=k=>q(`[data-s="${k}"]`);let B={},chip=100,phase='bet',st='',used=false,trail=[];
+  const q=s=>V.querySelector(s),spots=[...V.querySelectorAll('.spot')],name=k=>q(`[data-s="${k}"]`);let B={},chip=100,phase='bet',st='',used=false,trail=[],rid=0,live=0;const GONE={};K.stake(()=>live);
   const sum=()=>Object.values(B).reduce((a,b)=>a+b,0),S=()=>K.S,msg=(a,b='')=>{const e=q('.hmsg b');if(e.textContent!==a)FX.pop(e);e.textContent=a;q('.hmsg span').textContent=b};
-  const ctx={q,msg,get bets(){return B},left:()=>S().chips,wait:async ms=>{await sleep(K.still?ms*.5:ms*K.SP[S().speed]);await K.active(id)},
+  const ctx={q,msg,get bets(){return B},left:()=>S().chips,wait:async ms=>{const r=rid;await sleep(K.still?ms*.5:ms*K.SP[S().speed]);await K.active(id);if(r!==rid)throw GONE},
     async card(box,c,up=true){snd.card();const e=K.newCard(typeof box==='string'?q(box):box,c,up,q('.hmsg'));await ctx.wait(330);return e},flip(e){snd.card();e.classList.add('up');FX.stars(e,5,30)},
-    extra(x){if(S().chips<x)return false;S().chips-=x;ctx.put+=x;K.save();snd.chip();return true},
+    extra(x){if(S().chips<x)return false;S().chips-=x;ctx.put+=x;live=ctx.put;K.save();snd.chip();return true},
     choose(list,text=''){st=text;return new Promise(r=>{const p=q('.pick');p.innerHTML=list.map(([k,t,d,c,off],i)=>`<button data-k="${k}" class="${c||''}" ${off?'disabled':''}>${t}<span>${d||''}</span></button>`).join('');p.querySelectorAll('button').forEach(b=>b.onclick=()=>{p.innerHTML='';p.hidden=true;st='';ctx.redo=null;render();r(b.dataset.k)});p.hidden=false;snd.turn();render()})},
     update(){const p=q('.pick');},put:0};
   function render(){
@@ -69,18 +69,19 @@ function house(o){
   V.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{chip=+b.dataset.c;snd.chip();render()});
   q('[data-a=clear]').onclick=()=>{B={};tidy();snd.pack();render()};q('[data-a=dbl]').onclick=()=>{tidy();for(const k in B)B[k]*=2;snd.chip();render()};
   q('[data-a=go]').onclick=async()=>{
-    const t=sum();if(phase!=='bet'||!t||t>S().chips||o.need&&!B[o.need])return;tidy();used=true;phase='play';S().chips-=t;K.save();ctx.put=t;msg('');render();
+    const t=sum();if(phase!=='bet'||!t||t>S().chips||o.need&&!B[o.need])return;tidy();used=true;phase='play';const my=rid;S().chips-=t;ctx.put=live=t;K.save();msg('');render();
     Object.keys(B).slice(0,8).forEach((k,i)=>K.fly('fly',q('.status'),name(k),330,i*40,V.querySelector('.hs')));
-    const g=await o.play(ctx);let got=0;for(const k in g.ret)got+=Math.floor(g.ret[k]);
-    S().chips+=got;const net=got-ctx.put,s=S().hg[id]??={};s.n=(s.n||0)+1;if(net>0)s.w=(s.w||0)+1;s.net=(s.net||0)+net;s.big=Math.max(s.big||0,net);K.save();
+    let g;try{g=await o.play(ctx)}catch(e){if(e===GONE)return;throw e}if(my!==rid)return;let got=0;for(const k in g.ret)got+=Math.floor(g.ret[k]);
+    S().chips+=got;live=0;const net=got-ctx.put,s=S().hg[id]??={};s.n=(s.n||0)+1;if(net>0)s.w=(s.w||0)+1;s.net=(s.net||0)+net;s.big=Math.max(s.big||0,net);K.save();
     spots.forEach(e=>{const k=e.dataset.s;if(g.hit?.includes(k)||g.ret[k]>B[k])e.classList.add('won');else if(B[k]&&!g.ret[k])e.classList.add('lost')});
     msg(g.msg,`${g.sub?g.sub+' ':''}${net>0?`You win ${fmt(net)}.`:net<0?`You lose ${fmt(-net)}.`:'Your bet comes back.'}`);
     if(net>0){snd.win();FX.win(net,ctx.put/2,q('.play'));Object.keys(g.ret).filter(k=>g.ret[k]>0).slice(0,6).forEach((k,i)=>K.fly('fly',name(k)||q('.play'),q('.status'),520,i*70,V.querySelector('.hs')))}else if(net<0){snd.lose();FX.shake(q('.play'),6);FX.floaty(q('.hmsg'),'-'+fmt(-net),false)}
+    if(net)K.over(id,net>0);
     if(g.tag){trail.push(g.tag);if(trail.length>12)trail.shift();q('.trail').innerHTML=trail.map(([t,c])=>`<span style="background:${c}">${t}</span>`).join('')}
     phase='bet';if(sum()>S().chips)B={};render();
   };
   o.clear(ctx);msg(o.start);
-  K.games[id]={title:o.title,show(){if(phase==='bet'&&sum()>S().chips)B={};if(phase==='bet'&&!sum()&&!used){const d=o.def||o.spots[0][0];if(S().chips>=100)B[d]=100}render()},reset(){if(phase==='bet'){B={};trail=[];q('.trail').innerHTML='';tidy();render()}},keys:{n:`#v-${id} [data-a=go]`,c:`#v-${id} [data-a=clear]`},
+  K.games[id]={title:o.title,show(){if(phase==='bet'&&sum()>S().chips)B={};if(phase==='bet'&&!sum()&&!used){const d=o.def||o.spots[0][0];if(S().chips>=100)B[d]=100}render()},reset(){rid++;live=0;phase='bet';st='';B={};trail=[];q('.trail').innerHTML='';const p=q('.pick');p.innerHTML='';p.hidden=true;used=true;tidy();render()},keys:{n:`#v-${id} [data-a=go]`,c:`#v-${id} [data-a=clear]`},
     setup(){const b=K.dlg(o.title,`${K.wallet()}<form>${K.speeds()}</form>`);K.wire(b,K.games[id].setup);b.querySelector('form').onchange=e=>{S().speed=e.target.value;K.save()}},
     stats(){const s=S().hg[id]||{};K.dlg(o.title+' stats',K.grid([['Rounds played',fmt(s.n||0)],['Rounds won',fmt(s.w||0)],['Win rate',(s.n?Math.round((s.w||0)/s.n*100):0)+'%'],['Best round',fmt(s.big||0)],['Net chips',(s.net<0?'-':'')+fmt(Math.abs(s.net||0))]]))},
     rules(){K.dlg(o.title,`<ul>${o.rules.map(x=>`<li>${x}</li>`).join('')}</ul><p>Pick a chip, then tap a spot to bet. Your bets stay down for the next round until you clear them.</p><h3>Keyboard</h3><p>N ${(o.go||'Deal').toLowerCase()}, C clear bets.</p>`)}};
@@ -130,8 +131,8 @@ house({id:'three-card',title:'Three card poker',bg:['#6f48c2','#3c1f7a'],start:'
   spots:[['ante','Ante','needed to play'],['pair','Pair plus','pays up to 40 to 1']],clear:wipe,
   rules:['Bet the ante and get three cards. Then play, which costs one more ante, or fold and lose it.','The dealer needs queen high or better. If not, the ante pays 1 to 1 and your play bet comes back.','If the dealer qualifies, the better hand wins 1 to 1 on both bets. Equal hands get both back.','With three cards a straight beats a flush. Order: straight flush, three of a kind, straight, flush, pair, high card.','Ante bonus when you play: straight 1 to 1, three of a kind 4 to 1, straight flush 5 to 1.','Pair plus looks only at your cards: pair 1, flush 4, straight 6, three of a kind 30, straight flush 40 to 1.'],
   async play(c){const d=K.shuffle(),me=d.splice(-3),dl=d.splice(-3),e=[];for(let i=0;i<3;i++){await c.card(box('you'),me[i]);e.push(await c.card(box('dealer'),dl[i],false))}sm(c,'you',N3[ev3(me)>>12]);const A=c.bets.ante,x=ev3(me);
-    const k=await c.choose([['fold','Fold','lose the ante'],['play','Play',fmt(A),'gold',c.left()<A]],x>=12*256+6*16+4?'Good enough to play: queen, six, four or better.':'Below queen, six, four. Folding is the safer move.');
-    if(k==='play')c.extra(A);await c.wait(200);for(const y of e){c.flip(y);await c.wait(280)}sm(c,'dealer',N3[ev3(dl)>>12]);await c.wait(500);const y=ev3(dl),q=y>=12*256;
+    let k;do k=await c.choose([['fold','Fold','lose the ante'],['play','Play',fmt(A),'gold',c.left()<A]],c.left()<A?'You don’t have the chips to play on. Folding is all that is left.':x>=12*256+6*16+4?'Good enough to play: queen, six, four or better.':'Below queen, six, four. Folding is the safer move.');while(k==='play'&&!c.extra(A)); // the chips may have gone elsewhere since the buttons were drawn
+    await c.wait(200);for(const y of e){c.flip(y);await c.wait(280)}sm(c,'dealer',N3[ev3(dl)>>12]);await c.wait(500);const y=ev3(dl),q=y>=12*256;
     if(k==='play')lit(c,!q||x>y?'you':x<y?'dealer':'you');return{ret:pay3(c.bets,me,dl,k==='play'),msg:k==='fold'?'You folded':!q?'Dealer doesn\'t qualify':x>y?'You win':x===y?'Equal hands':'Dealer wins',tag:k==='fold'?['F','#555']:!q||x>y?['W','#14863f']:x===y?['=','#c98a00']:['L','#c4122f']}}});
 
 const VT=[['Royal flush',800],['Straight flush',50],['Four of a kind',25],['Full house',9],['Flush',6],['Straight',4],['Three of a kind',3],['Two pair',2],['Jacks or better',1]];

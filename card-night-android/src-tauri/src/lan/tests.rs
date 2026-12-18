@@ -341,6 +341,21 @@ fn too_many_messages_end_the_link() {
 }
 
 #[test]
+fn too_many_bytes_end_the_link() {
+    let host = Host::new(quick());
+    let (mut a, ..) = host.join("A");
+    let big = format!(r#"{{"t":"m","d":"{}"}}"#, "a".repeat(MAX_FRAME - 16));
+    for _ in 0..20 {
+        if a.send(Message::text(big.as_str())).is_err() {
+            break;
+        }
+    }
+    assert_eq!(closed(&mut a), Some(1008));
+    let passed = std::iter::from_fn(|| Some(host.event())).take_while(|e| e["e"] == "msg").count();
+    assert!((3..9).contains(&passed), "{passed}");
+}
+
+#[test]
 fn foreign_pages_can_not_connect() {
     let host = Host::new(quick());
     let query = format!("code={}&name=x", host.code());

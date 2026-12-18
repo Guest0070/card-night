@@ -37,6 +37,7 @@ use tokio_tungstenite::{
 const MAX_GUESTS: usize = 8;
 const MAX_FRAME: usize = 64 * 1024;
 const MESSAGES_A_SECOND: f64 = 40.0;
+const BYTES_A_MESSAGE: f64 = 8192.0;
 /// Messages waiting for one guest. A full queue means the guest can't keep up.
 const QUEUE: usize = 64;
 const MAX_CONNECTIONS: usize = 96;
@@ -509,7 +510,12 @@ async fn relay(ws: &mut WebSocketStream<TcpStream>, mut seat: Seat, room: &Room)
                     heard = now;
                     allowed = (allowed + (now - counted).as_secs_f64() * MESSAGES_A_SECOND).min(MESSAGES_A_SECOND);
                     counted = now;
-                    allowed -= 1.0;
+                    // A big message counts as several, so one guest can't fill the host's memory.
+                    let size = match &next {
+                        Some(Ok(message)) => message.len(),
+                        _ => 0,
+                    };
+                    allowed -= (size as f64 / BYTES_A_MESSAGE).max(1.0);
                     if allowed < 0.0 {
                         return (None, CloseCode::Policy);
                     }

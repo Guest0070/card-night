@@ -39,13 +39,15 @@ const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(me))}catch{}};
 const DEF={},title=g=>K.games[g]?.title||'Game';
 let link=null,room=null,screen='start',note='',form={code:'',addr:me.addr},viewFn=null,round=0,timers={},status='ok',since=0,busyText='',hostName='',shot=null,joinTry=0;
 
-const MP=window.MP={on:false,host:false,me:null,people:[],waiting:[],game:null,opts:{},looks:LOOKS,
+const MP=window.MP={scrub:x=>scrub(x),on:false,host:false,me:null,people:[],waiting:[],game:null,opts:{},looks:LOOKS,
   register(id,d){DEF[id]=d;if(MP.on&&screen==='room')draw()},
   send(to,d){if(!MP.on)return;MP.host?put(to,{k:'msg',d}):put(null,{k:'act',d})},
   state(fn){if(!MP.host)return;viewFn=fn;for(const p of MP.people)if(p.id!=='p1'&&p.here&&!p.gone)show1(p.id)},
   fun(d){if(!MP.on||!okFun(d))return;MP.host?put(null,{k:'fun',from:'p1',d}):put(null,{k:'fun',d})}, // something thrown or said. Numbers and seat names only, never free text
   over(){if(MP.host&&MP.game)panel(true)},
   leave(now){if(!MP.on)return;if(now===true)return MP.host&&MP.game?toRoom():quit();askLeave()}};
+/* everything a host sends is shown by the games, so no text in it may carry markup */
+const scrub=(v,n=0)=>typeof v==='string'?v.slice(0,400).replace(/[<>&"`]/g,''):!v||typeof v!=='object'?v:n>12?null:Array.isArray(v)?v.map(x=>scrub(x,n+1)):Object.fromEntries(Object.entries(v).filter(([k])=>k!=='__proto__').map(([k,x])=>[k.replace(/[<>&"'`]/g,''),scrub(x,n+1)]));
 const okFun=d=>!d||typeof d!=='object'?null:d.t==='say'&&Number.isInteger(d.n)&&d.n>=0&&d.n<40?{t:'say',n:d.n}:d.t==='throw'&&Number.isInteger(d.w)&&d.w>=0&&d.w<20&&/^(p\d{1,4}|b:[A-Za-z]{1,12})$/.test(d.to)?{t:'throw',w:d.w,to:d.to}:null;
 const safe=(f,...a)=>{try{return f?.(...a)}catch(e){console.error(e)}};
 const def=()=>DEF[MP.game],put=(to,o)=>link?.send(to,o);
@@ -146,17 +148,17 @@ async function webHost(){
       c.on('data',s=>{const now=Date.now();if(now-at>1000){at=now;n=0}if(++n>40||typeof s!=='string'||s.length>BIG){if(n>200)c.close();return}let o;try{o=JSON.parse(s)}catch{return}if(!o)return;
         if(!id){if(o.t!=='join')return;clearTimeout(hush);const bad=w=>{say(c,JSON.stringify({t:'refused',why:w}));setTimeout(()=>c.close(),400)};let tk=typeof o.token==='string'?o.token:'';const back=tk&&Object.hasOwn(seen,tk);
           if(!back&&MP.people.filter(p=>!p.gone).length+MP.waiting.length>MAXG)return bad('full');
-          if(back){id=seen[tk];const old=G[id];delete G[id];old?.c.close()}else{id='p'+next++;tk=rand(24);seen[tk]=id}
+          if(back){id=seen[tk];const old=G[id];delete G[id];if(old){say(old.c,JSON.stringify({t:'bye',why:'replaced'}));setTimeout(()=>old.c.close(),300)}}else{id='p'+next++;tk=rand(24);seen[tk]=id}
           G[id]={c};say(c,JSON.stringify({t:'hello',id,token:tk}));joined(id,o.name,back);return}
         if(G[id]?.c!==c)return;if(o.t==='m')heard(id,o.d)});
       const off=()=>{clearTimeout(hush);if(id&&G[id]?.c===c){delete G[id];dropped(id)}};c.on('close',off);c.on('error',off);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')off()})};
     const ready=()=>{if(!open&&!dead){open=true;ok(L)}};
     const go=()=>{let down=0;const all=(p2p?1:0)+(CFG.relay?1:0);L.code=rand(6);let stale=false;
       const bad=(again,say)=>{if(open||dead||stale)return;if(again){stale=true;peer?.destroy();R?.close();R=null;if(tries++<4)return go();dead=true;return no({say:NONET})}if(++down>=all){dead=true;peer?.destroy();no({say:say||NONET})}};
-      if(CFG.relay){const dial=()=>{if(dead||stale)return;const P={},r=R=relay(L.code,'as=host&key='+key);
+      if(CFG.relay){let counted=false;const dial=()=>{if(dead||stale)return;const P={},r=R=relay(L.code,'as=host&key='+key);
           r.on.ok=()=>{rw=0;ready()};
           r.on.data=s=>{const id=s.slice(0,8),k=s[8];if(k==='+'){const c=P[id]=pipe(x=>r.send(id+'|'+x),()=>{r.send(id+'!');delete P[id]});line(c)}else if(k==='-'){const c=P[id];delete P[id];c?.gone()}else if(k==='|')P[id]?.got(s.slice(9))};
-          r.on.end=(code,was)=>{for(const id in P){const c=P[id];delete P[id];c.gone()}if(dead||stale)return;if(code===4403)return open?0:bad(true);if(!was&&!open)bad(false);setTimeout(dial,rw=Math.min(15000,rw*2||500))}};dial()}
+          r.on.end=(code,was)=>{for(const id in P){const c=P[id];delete P[id];c.gone()}if(dead||stale)return;if(code===4403)return open?0:bad(true);if(!was&&!open&&!counted){counted=true;bad(false)}setTimeout(dial,rw=Math.min(15000,rw*2||500))}};dial()}
       if(p2p){const pr=peer=newPeer(PRE+L.code);let up=false,failed=false;
         const fail=e=>{if(up||failed||stale)return;failed=true;clearTimeout(to);pr.destroy();if(e.type==='unavailable-id')return open?0:bad(true);bad(false,e.type==='browser-incompatible'&&!CFG.relay?'This browser can’t host. Try Chrome, Safari or Firefox.':NONET)},to=setTimeout(()=>fail({type:'network'}),15000);
         pr.on('open',()=>{wait=0;if(up)return;up=true;clearTimeout(to);ready()});pr.on('error',fail);pr.on('connection',line);
@@ -175,7 +177,7 @@ function guestLine(kind,code,addr,token){
     if(o.t==='hello'){L.token=String(o.token||'');MP.me=String(o.id);ready=true;clearTimeout(guard);guard=setTimeout(()=>lost('quiet'),9000);L.hello?.();L.send(null,{k:'hi',face:me.face})}
     else if(o.t==='refused'){const back=!!L.token;dead=true;clearTimeout(guard);raw?.close();back?gone('That table has closed.'):L.fail?.(o.why)}
     else if(o.t==='bye'){dead=true;clearTimeout(guard);gone(o.why==='kicked'?'The host removed you from the table.':o.why==='replaced'?'You opened this table in another tab.':'The host closed the table.')}
-    else if(o.t==='m'){if(o.d?.k==='room'){clearTimeout(guard);at=0;wait=0}told(o.d)}};
+    else if(o.t==='m'){if(o.d?.k==='room'){clearTimeout(guard);at=0;wait=0}told(scrub(o.d))}};
   const open=()=>{if(dead)return;clearTimeout(retry);raw=(kind==='app'?wsLine:CFG.relay?netLine:webLine)(L,frame,lost);guard=setTimeout(()=>lost('slow'),kind==='app'?7000:23000)};
   L.send=(to,o)=>{if(ready)raw?.send(JSON.stringify({t:'m',d:o}))};
   L.stop=()=>{dead=true;clearInterval(beat);clearTimeout(retry);clearTimeout(guard);raw?.close();raw=null};
@@ -188,7 +190,7 @@ function wsLine(L,frame,lost){let ws,done=false;const off=w=>{if(!done){done=tru
   ws.onmessage=e=>!done&&frame(e.data);ws.onclose=ws.onerror=()=>off('net');return{send(s){if(ws.readyState===1)ws.send(s)},close(){done=true;try{ws.close()}catch{}}}}
 function netLine(L,frame,lost){let old=null,done=false,met=false;const r=relay(L.code,'as=guest');
   r.on.ok=()=>{met=true;r.send(JSON.stringify({t:'join',name:me.name,token:L.token||undefined}))};r.on.data=s=>!done&&frame(s);
-  r.on.end=c=>{if(done)return;if(met||c===4409||c===4429){done=true;return lost(c===4429?'full':'net')}old=webLine(L,frame,w=>{done=true;lost(w)})}; // not on the relay: try the older way
+  r.on.end=c=>{if(done)return;if(met||c===4429){done=true;return lost(c===4429?'full':'net')}old=webLine(L,frame,w=>{done=true;lost(w)})}; // not on the relay: try the older way
   return{send(s){old?old.send(s):r.send(s)},close(){done=true;r.close();old?.close()}}}
 function webLine(L,frame,lost){let peer,c,done=false,met=false;const off=w=>{if(!done){done=true;setTimeout(()=>peer?.destroy(),0);lost(w)}};
   lib().then(()=>{if(done)return;if(!window.Peer)return off('none');peer=newPeer(PRE+'g-'+rand(12));const to=setTimeout(()=>off(peer.open?'wall':'none'),14000);

@@ -38,7 +38,7 @@ const SP={id:'spider',title:'Spider',cols:10,n:104,first:2,bg:['#5a3499','#3a1d6
   lift(s,p,k){const a=s.p[p];if(p<2||!s.up[a[k]])return false;for(let i=k+1;i<a.length;i++)if(vl(a[i])!==vl(a[i-1])-1||spSuit(a[i],s)!==spSuit(a[k],s))return false;return true},
   fits(s,cs,to){if(to<2)return false;const t=last(s.p[to]);return t===undefined||vl(t)===vl(cs[0])+1},
   shift(s,f,k,t){s.p[t].push(...s.p[f].splice(k));const x=last(s.p[f]);if(x!==undefined)s.up[x]=true},
-  canTurn:s=>s.p[0].length>0,blocked:s=>s.p.slice(2).some(a=>!a.length)?'Fill every empty column before dealing more cards.':'',
+  canTurn:s=>s.p[0].length>0,blocked:s=>s.p.slice(2).some(a=>!a.length)&&s.p.slice(2).flat().length>=10?'Fill every empty column before dealing more cards.':'',
   turn(s){for(let c=2;c<12;c++){const x=s.p[0].pop();s.up[x]=true;s.p[c].push(x)}},
   after(s){let n=0;for(let c=2;c<12;c++){const a=s.p[c],k=a.length-13;if(k>=0&&vl(a[k])===13&&SP.lift(s,c,k)){s.p[1].push(...a.splice(k));const t=last(a);if(t!==undefined)s.up[t]=true;n++}}return n},
   home:()=>0,won:s=>s.p[1].length===104,ready:()=>false,finds:[],
@@ -106,7 +106,8 @@ function patience(C,X){
   const clock=()=>`${secs/60|0}:${String(secs%60).padStart(2,'0')}`,status=()=>{V.querySelector('.status').textContent=`${txt?txt+' ':''}${mv} ${mv===1?'move':'moves'}, ${clock()}`};
   const keep=()=>{sv().now=done?null:{order,st,n,mv,secs,ok};K.save()};
   const unglow=()=>B.querySelectorAll('.glow').forEach(e=>e.classList.remove('glow'));
-  function commit(f){hist.push(copy2(st));if(hist.length>500)hist.shift();if(!mv)sv().p=(sv().p||0)+1;f();mv++;txt='';unglow();render();const d=C.after(st);if(d){snd.win();const q=st.p[1].slice(-13);setTimeout(()=>{render();keep();FX.burst(els[q[12]],40);FX.ring(els[q[12]],180);FX.stars(els[q[12]],12,80);if(C.won(st))win()},320)}keep();if(!d&&C.won(st))win()}
+  const let_go=()=>{dr?.cs.forEach(c=>els[c].classList.remove('drag'));dr=null}; // the board changed under a card being dragged
+  function commit(f){let_go();hist.push(copy2(st));if(hist.length>3000)hist.shift();if(!mv)sv().p=(sv().p||0)+1;f();mv++;txt='';unglow();render();const d=C.after(st);if(d){snd.win();const q=st.p[1].slice(-13);setTimeout(()=>{render();keep();FX.burst(els[q[12]],40);FX.ring(els[q[12]],180);FX.stars(els[q[12]],12,80);if(C.won(st))win()},320)}keep();if(!d&&C.won(st))win()}
   const copy2=s=>({...s,p:s.p.map(a=>a.slice()),up:s.up.slice()});
   const move=(p,k,to)=>{const c=st.p[p][k];commit(()=>C.shift(st,p,k,to));snd.card();if(C.kind(to)==='found'){K.tone(500+vl(c)*60,.12);setTimeout(()=>FX.burst(els[c],14,['#ffb52e','#fff','#ffe08a'],.7),180)}};
   const stock=()=>{if(busy||done||!C.canTurn(st))return;const w=C.blocked?.(st);if(w){txt=w;FX.shake(slots[0]);return status()}commit(()=>C.turn(st,n));snd.card()};
@@ -130,7 +131,7 @@ function patience(C,X){
   B.addEventListener('pointerup',drop);B.addEventListener('pointercancel',drop);B.addEventListener('lostpointercapture',drop);
   slots.forEach(e=>{if(e.dataset.stock)e.onclick=stock});
   B.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();tap(+e.target.dataset.c)}});
-  function undo(){if(!hist.length||busy||done)return;st=hist.pop();mv++;txt='';unglow();snd.card();render();keep()}
+  function undo(){if(!hist.length||busy||done)return;let_go();st=hist.pop();mv++;txt='';unglow();snd.card();render();keep()}
   function hint(){if(busy||done)return;unglow();const m=C.useful(st)[0];
     if(m){const c=st.p[m[0]][m[1]],t=last(st.p[m[2]]),to=t!==undefined?els[t]:slots[m[2]];els[c].classList.add('glow');to.classList.add('glow');FX.stars(to,5,30);txt=`Try the ${nm(c)}${C.kind(m[2])==='free'?' in a free cell':''}.`}
     else if(C.canTurn(st)){const a=st.p[0];(a.length?els[last(a)]:slots[0]).classList.add('glow');txt=a.length?'Turn the stock.':'Go through the stock again.'}
@@ -139,8 +140,8 @@ function patience(C,X){
     while(!C.won(st)&&g++<400){const m=C.useful(st).find(x=>C.kind(x[2])==='found');if(m){const c=st.p[m[0]][m[1]];C.shift(st,...m);K.tone(440+vl(c)*50,.07);FX.burst(slots[m[2]],7,['#ffb52e','#fff'],.6)}else if(C.canTurn(st))C.turn(st,n);else break;mv++;render();await sleep(K.still?0:75);await K.active(N);if(st!==me)return}
     busy=false;render();if(C.won(st))win()}
   function cascade(){if(K.still)return;const Ht=B.clientHeight,Wd=B.clientWidth;let i=0;C.finds.forEach((f,q)=>[...st.p[f]].reverse().slice(0,7).forEach((c,j)=>{const e=els[c],[x0,y0]=num(e);let x=x0,y=y0,vx=(Math.random()<.5?-1:1)*(2.5+Math.random()*5),vy=-Math.random()*4;const fr=[];for(let t=0;t<130;t++){if(t%3===0)fr.push({transform:`translate(${x}px,${y}px) rotate(${t*vx*.5}deg)`,zIndex:300+i});x+=vx;vy+=.55;y+=vy;if(y>Ht-cw*1.4){y=Ht-cw*1.4;vy*=-.78}if(x<-cw*1.5||x>Wd+cw*.5)break}e.animate(fr,{duration:fr.length*50,delay:(j*4+q)*110,easing:'linear'});i++}))}
-  function win(){if(done)return;done=true;const s=sv(),pay=X.pay(n);s.w=(s.w||0)+1;if(!s.best||secs<s.best)s.best=secs;if(!s.few||mv<s.few)s.few=mv;K.S.chips+=pay;txt=`You cleared it! ${fmt(pay)} play chips added to your wallet.`;keep();render();snd.win();cascade();FX.win(pay,pay/8,B)}
-  function begin(o,fine,fresh){order=o;ok=fine;build();st=C.lay(o,n);hist=[];mv=0;secs=0;done=busy=false;txt=ok?'This deal can be won.':'';unglow();
+  function win(){if(done)return;done=true;const s=sv(),pay=X.pay(n);s.w=(s.w||0)+1;if(!s.best||secs<s.best)s.best=secs;if(!s.few||mv<s.few)s.few=mv;K.S.chips+=pay;txt=`You cleared it! ${fmt(pay)} play chips added to your wallet.`;keep();render();snd.win();cascade();FX.win(pay,pay/8,B);K.over(N,true)}
+  function begin(o,fine,fresh){if(dr)dr=null;order=o;ok=fine;build();st=C.lay(o,n);hist=[];mv=0;secs=0;done=busy=false;txt=ok?'This deal can be won.':'';unglow();
     if(!K.still&&B.clientWidth){const a=st;els.forEach(e=>{e.style.transition='none';put(e,B.clientWidth/2-cw/2,B.clientHeight+20,1);e.classList.remove('up')});B.offsetWidth;els.forEach(e=>e.style.transition='');let i=0;st.p.forEach((p,q)=>p.forEach((c,k)=>{els[c].style.transitionDelay=(C.kind(q)==='col'?(k*C.cols+q)*9:0)+'ms'}));setTimeout(()=>els.forEach(e=>e.style.transitionDelay=''),900);[0,90,180,270].forEach(t=>setTimeout(snd.card,t))}
     render();keep()}
   const shuf=()=>{const d=Array.from({length:C.n},(_,i)=>i);for(let i=C.n-1;i>0;i--){const j=K.rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
@@ -149,7 +150,7 @@ function patience(C,X){
   b$('undo').onclick=undo;b$('hint').onclick=hint;b$('fin').onclick=finish;sure('new','New deal',fresh);sure('again','Restart',()=>begin(order,ok));
   setInterval(()=>{if(K.view===N&&!document.hidden&&st&&mv&&!done&&!document.querySelector('dialog[open]')){secs++;status();if(secs%5===0)keep()}},1000);
   const ro=new ResizeObserver(()=>{if(!dr)render()});ro.observe(B);
-  const load=()=>{const o=sv().now;if(o&&o.st?.p?.length===NP&&o.st.p.flat().length===C.n){({order,st,n,mv,secs,ok}=o);build();hist=[];done=false;txt='';return true}};
+  const load=()=>{const o=sv().now;const set=a=>Array.isArray(a)&&a.length===C.n&&new Set(a).size===C.n&&a.every(c=>Number.isInteger(c)&&c>=0&&c<C.n);if(o&&Array.isArray(o.st?.p)&&o.st.p.length===NP&&o.st.p.every(Array.isArray)&&set(o.st.p.flat())&&set(o.order)&&Array.isArray(o.st.up)){({order,st,n,mv,secs,ok}=o);mv=+mv||0;secs=+secs||0;if(!X.opts.some(o=>o[0]===n))n=X.def;build();hist=[];done=false;txt='';return true}};
   const id=a=>`#v-${N} [data-a=${a}]`;
   K.games[N]={title:C.title,show(){if(!st&&!load())fresh();render()},reset(){st=null;done=busy=false;hist=[]},keys:{z:id('undo'),u:id('undo'),h:id('hint'),d:`#v-${N} [data-stock]`,n:id('new')},
     setup(){const b=K.dlg(C.title,`<form>${X.opts.length?`<fieldset><legend>${X.label}</legend>${K.opts('draw',X.opts,sv().n||X.def)}</fieldset>`:''}<p>Dealing again ends the game on the board.</p><button class="cta">Deal a new game</button></form>`);b.querySelector('form').onsubmit=e=>{e.preventDefault();if(X.opts.length)sv().n=+new FormData(e.target).get('draw');K.save();$('#gd').close();fresh()}},
@@ -157,6 +158,6 @@ function patience(C,X){
     rules(){K.dlg(C.title,`<ul>${X.rules.map(x=>`<li>${x}</li>`).join('')}<li>Tap a card to send it to its best spot, or drag it where you want.</li></ul><h3>Keyboard</h3><p>${C===FC?'':'D turn the stock, '}Z undo, H hint, N new deal. Tab to a card and press Enter to move it.</p>`)}};
 }
 patience(KL,{def:1,label:'Cards turned from the stock',opts:[[1,'One','easier'],[3,'Three','harder']],name:n=>`Draw ${n===3?'three':'one'}`,pay:()=>1000,rules:['Move all 52 cards to the four piles at the top right, each suit from ace up to king.','In the seven columns, build down in alternating colours: a red 6 goes on a black 7. You can move a whole run together.','Only a king, or a run starting with one, can go into an empty column.','Tap the stock to turn one or three cards. You can go through it as often as you like.','When the game says a deal can be won, the computer has already solved it. Clearing a deal pays 1,000 play chips.']});
-patience(SP,{def:1,label:'Suits',opts:[[1,'One','relaxed'],[2,'Two','tricky'],[4,'Four','expert']],name:n=>`${n===1?'One suit':n===2?'Two suits':'Four suits'}`,pay:n=>1000*n,rules:['Build eight complete runs from king down to ace, all in one suit. A finished run leaves the board by itself.','Any card can go on a card one higher, whatever the suit. Only a run in one suit moves together.','Any card or run can go into an empty column.','Tap the stock to deal one more card onto every column. Every column needs at least one card first.','Two decks are used. Clearing the board pays 1,000 play chips for each suit in play. Some deals can\'t be won.']});
+patience(SP,{def:1,label:'Suits',opts:[[1,'One','relaxed'],[2,'Two','tricky'],[4,'Four','expert']],name:n=>`${n===1?'One suit':n===2?'Two suits':'Four suits'}`,pay:n=>1000*n,rules:['Build eight complete runs from king down to ace, all in one suit. A finished run leaves the board by itself.','Any card can go on a card one higher, whatever the suit. Only a run in one suit moves together.','Any card or run can go into an empty column.','Tap the stock to deal one more card onto every column. Every column needs at least one card first, as long as there are ten cards to go round.','Two decks are used. Clearing the board pays 1,000 play chips for each suit in play. Some deals can\'t be won.']});
 patience(FC,{def:0,label:'',opts:[],name:()=>'Four free cells',pay:()=>1000,rules:['Move all 52 cards to the four piles at the top right, each suit from ace up to king. Every card is open from the start.','In the columns, build down in alternating colours.','Each of the four free cells at the top left holds one card.','You can move a run as long as you have enough free cells and empty columns to carry it one card at a time.','Any card can go into an empty column. Almost every deal can be won. Clearing one pays 1,000 play chips.']});
 }

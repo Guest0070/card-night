@@ -1,0 +1,25 @@
+# Changes
+
+## 1.4.1 (18 December 2026)
+Chips
+- Closing or reloading the page in the middle of a round gives your bet back.
+- A profile reset ends every open round, so an old bet can no longer pay into the new profile.
+- Rummy charges the true lowest count for your hand. Some hands paid too much before, by 20 points on average and 47 at most.
+- A damaged save is repaired part by part. Before, one bad value wiped everything.
+- Opening the game in a second tab pauses the first one, so the two no longer overwrite each other's chips.
+
+Daily challenge and levels
+- Finished goals you did not collect are paid when the day changes. The page follows midnight while it is open.
+- Moving the clock back no longer gives extra wheel spins.
+- Every round counts once. An arcade or Mahjong run that is not a new best is neither a win nor a loss.
+- Chips from levels and trophies at a friends table are paid after you leave it.
+
+Friends
+- Text sent by a host is stripped of markup. The Android host limits how much data one guest can send.
+- The connection falls back properly when the relay refuses or drops.
+
+Looks and speed
+- Phones held sideways show the buttons beside the table, with everything in reach.
+- The Fun stuff page opens in about half the time. The first look at a joker hand is several times faster.
+- Gravity blocks no longer makes blocks five wide. Spider deals again when fewer than ten cards are left. A dead end in Pyramid or TriPeaks counts as one loss however often you undo.
+- Sea theme, Pixel hearts, keyboard focus and reduced motion fixes.

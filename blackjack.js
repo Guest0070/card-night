@@ -47,8 +47,8 @@ V.innerHTML=`<main class="stage" id="j-stage"><div class="tbl"><div class="cloth
 <div class="acts"><button id="j-clear">Clear bet</button><button id="j-max">Double bet</button><button id="j-deal" class="gold">Deal<span></span></button>
 <button id="j-hit" class="gold">Hit</button><button id="j-stand" class="white">Stand</button><button id="j-dbl" class="pink">Double</button><button id="j-split">Split</button>
 <button id="j-no">No insurance</button><button id="j-ins" class="gold">Insure<span></span></button></div></footer>`;
-let phase='bet',bet=100,g=null,shoe=[],tip=false,busy=false;
-const S=()=>K.S,draw=()=>shoe.pop(),pause=async ms=>{await sleep(ms*K.SP[S().speed]);await K.active(N)};
+let phase='bet',bet=100,g=null,shoe=[],tip=false,busy=false,rid=0;
+const S=()=>K.S,draw=()=>shoe.pop(),GONE={},pause=async ms=>{const r=rid;await sleep(ms*K.SP[S().speed]);await K.active(N);if(r!==rid)throw GONE}; // a profile reset ends the round: rid moves on and whatever was waiting stops here
 const msg=(a,b='')=>{$('#j-msg').textContent=a;$('#j-sub').textContent=b};
 const label=h=>{const s=sum(h.c);return h.nat&&isBJ(h.c)?'Blackjack':s.t>21?`${s.t}, bust`:s.soft&&s.t<21?`${s.t-10} or ${s.t}`:s.t};
 function grow(box,cs,hide){ // add only new cards so old ones stay put
@@ -70,18 +70,18 @@ function render(){
   vis(['#j-chips','#j-clear','#j-max','#j-deal'],phase==='bet');vis(['#j-hit','#j-stand','#j-dbl','#j-split'],phase==='play'||phase==='wait');vis(['#j-no','#j-ins'],phase==='ins');
   for(const[k,i]of[['hit','#j-hit'],['stand','#j-stand'],['dbl','#j-dbl'],['split','#j-split']])$(i).disabled=!m[k];
   if(phase==='bet'){V.querySelectorAll('[data-c]').forEach(b=>b.disabled=bet+ +b.dataset.c>S().chips);$('#j-max').disabled=!bet||bet*2>S().chips;$('#j-clear').disabled=!bet;$('#j-deal').disabled=bet<10||bet>S().chips;$('#j-deal span').textContent=fmt(bet)}
-  if(phase==='ins'){$('#j-ins span').textContent=fmt(g.H[0].bet/2)}
+  if(phase==='ins'){$('#j-ins span').textContent=fmt(g.H[0].bet/2);$('#j-ins').disabled=S().chips<g.H[0].bet/2}
   const w=fmt(S().chips)+' chips.';
   $('#j-status').textContent=phase==='bet'?`${w} ${S().chips<10?'Open Setup for a free refill.':'Set your bet and deal.'}`:phase==='ins'?`${w} The dealer shows an ace.`:phase==='play'&&!busy?`${w} ${S().bj.tip!==false?'Best play: '+{hit:'hit',stand:'stand',dbl:'double',split:'split'}[book(g.H[g.i],g.D[0],m)]+'.':'Your move.'}`:w;
 }
 async function give(to){const c=draw();to.push(c);snd.card();render();await pause(330)}
 async function deal(){
   if(phase!=='bet'||bet<10||bet>S().chips)return;phase='wait';if(shoe.length<80)shoe=newShoe(K.shuffle);
-  S().chips-=bet;K.save();snd.chip();g={H:[{c:[],bet,nat:1}],D:[],i:0,open:false,ins:0};msg('');render();
+  S().chips-=bet;snd.chip();g={H:[{c:[],bet,nat:1}],D:[],i:0,open:false,ins:0};K.save();msg('');render();
   fly('fly',$('#j-status'),$('#j-h'),350,0,$('#j-stage'));
   await give(g.H[0].c);await give(g.D);await give(g.H[0].c);await give(g.D);
   if(g.D[0].r===14&&S().chips>=bet/2){phase='ins';msg('Insurance?','Costs half your bet. Pays 2 to 1 if the dealer has blackjack.');snd.turn();render();return}
-  peek();
+  return peek();
 }
 async function peek(){
   msg('');const d=isBJ(g.D),me=isBJ(g.H[0].c);phase='wait';
@@ -94,30 +94,31 @@ async function act(m){
   if(m==='hit')await give(h.c);
   if(m==='dbl'){S().chips-=h.bet;h.bet*=2;K.save();snd.chip();await give(h.c);h.done=1}
   if(m==='stand')h.done=1;
-  if(m==='split'){S().chips-=h.bet;K.save();snd.chip();const ace=h.c[0].r===14,b={c:[h.c.pop()],bet:h.bet,ace};h.nat=0;h.ace=ace;g.H.splice(g.i+1,0,b);render();await pause(300);await give(h.c);await give(b.c);if(ace)h.done=b.done=1}
+  if(m==='split'){S().chips-=h.bet;snd.chip();const ace=h.c[0].r===14,b={c:[h.c.pop()],bet:h.bet,ace};h.nat=0;h.ace=ace;g.H.splice(g.i+1,0,b);K.save();render();await pause(300);await give(h.c);await give(b.c);if(ace)h.done=b.done=1}
   while(g.i<g.H.length&&(g.H[g.i].done||sum(g.H[g.i].c).t>20)){if(sum(g.H[g.i].c).t>21)snd.pack();g.i++}
   busy=false;if(g.i>=g.H.length){phase='wait';render();return dealer()}
   render();
 }
 async function dealer(){
   if(g.H.some(h=>sum(h.c).t<=21)){g.open=true;snd.card();render();await pause(700);while(sum(g.D).t<17){await give(g.D);await pause(250)}}
-  settle();
+  return settle();
 }
 async function settle(){
   g.open=true;render();await pause(500);const s=S().bj;let got=0,staked=g.ins;
   for(const h of g.H){const r=pays(h,g.D,h.nat);h.got=r;got+=r;staked+=h.bet;const t=sum(h.c).t;h.res=r>h.bet?'Win':r===h.bet?'Push':'Lose';s.h=(s.h||0)+1;if(r>h.bet)s.w=(s.w||0)+1;if(r===h.bet)s.p=(s.p||0)+1;if(h.nat&&isBJ(h.c))s.b=(s.b||0)+1}
   if(g.ins&&isBJ(g.D))got+=g.ins*3;
-  S().chips+=got;s.net=(s.net||0)+got-staked;s.big=Math.max(s.big||0,got-staked);K.save();
+  S().chips+=got;g.paid=true;s.net=(s.net||0)+got-staked;s.big=Math.max(s.big||0,got-staked);K.save();
   const net=got-staked,d=sum(g.D).t;msg(net>0?`You win ${fmt(net)}`:net<0?`You lose ${fmt(-net)}`:'Even',g.H.length===1&&g.H[0].nat&&isBJ(g.H[0].c)&&net>0?'Blackjack pays 3 to 2.':isBJ(g.D)?'Dealer has blackjack.':d>21?'Dealer is bust.':g.H.every(h=>sum(h.c).t>21)?'You went bust.':`Dealer has ${d}.`);
-  net>0?(snd.win(),FX.win(net,bet/2,$('#j-h'))):net<0&&(snd.lose(),FX.shake($('#j-h')));
+  net>0?(snd.win(),FX.win(net,bet/2,$('#j-h'))):net<0&&(snd.lose(),FX.shake($('#j-h')));if(net)K.over(N,net>0);
   phase='bet';if(bet>S().chips)bet=Math.floor(S().chips/10)*10;render();
 }
 V.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{bet+=+b.dataset.c;snd.chip();clear()});
 const clear=()=>{if(g){g=null;msg('')}render()};
-$('#j-clear').onclick=()=>{bet=0;clear()};$('#j-max').onclick=()=>{bet*=2;snd.chip();clear()};$('#j-deal').onclick=deal;
-$('#j-hit').onclick=()=>act('hit');$('#j-stand').onclick=()=>act('stand');$('#j-dbl').onclick=()=>act('dbl');$('#j-split').onclick=()=>act('split');
-$('#j-ins').onclick=()=>{if(phase!=='ins')return;g.ins=g.H[0].bet/2;S().chips-=g.ins;K.save();snd.chip();peek()};$('#j-no').onclick=()=>phase==='ins'&&peek();
-K.games.blackjack={title:'Blackjack',show(){if(phase==='bet'&&bet>S().chips)bet=Math.floor(S().chips/10)*10;if(!g)msg('Place your bet');render()},reset(){if(phase!=='bet')return;g=null;bet=100;render()},
+$('#j-clear').onclick=()=>{bet=0;clear()};$('#j-max').onclick=()=>{bet*=2;snd.chip();clear()};$('#j-deal').onclick=()=>go(deal);
+for(const m of['hit','stand','dbl','split'])$('#j-'+m).onclick=()=>go(()=>act(m));
+const go=f=>f().catch(e=>{if(e!==GONE)throw e});$('#j-ins').onclick=()=>{if(phase!=='ins')return;const x=g.H[0].bet/2;if(S().chips<x)return render();g.ins=x;S().chips-=x;K.save();snd.chip();go(peek)};$('#j-no').onclick=()=>phase==='ins'&&go(peek);
+K.stake(()=>g&&phase!=='bet'&&!g.paid?g.H.reduce((a,h)=>a+h.bet,g.ins):0);
+K.games.blackjack={title:'Blackjack',show(){if(phase==='bet'&&bet>S().chips)bet=Math.floor(S().chips/10)*10;if(!g)msg('Place your bet');render()},reset(){rid++;g=null;bet=100;busy=false;phase='bet';msg('Place your bet');render()},
   keys:{h:'#j-hit',s:'#j-stand',d:'#j-dbl',p:'#j-split',n:'#j-deal'},
   setup(){const b=K.dlg('Blackjack',`<div class="wal"><span>Your play chips</span><b>${fmt(S().chips)}</b></div>${S().chips<2000?'<button class="sub" id="j-fill">Refill to 20,000 chips, free</button>':''}<form>${K.speeds()}<label class="chk"><input type="checkbox" id="j-tip" ${S().bj.tip!==false?'checked':''}> Tell me the best play each turn</label></form>`);
     b.querySelector('form').onchange=e=>{if(e.target.id==='j-tip')S().bj.tip=e.target.checked;else S().speed=e.target.value;K.save();render()};const f=$('#j-fill');if(f)f.onclick=()=>{K.refill();$('#gd').close();if(phase==='bet'&&!bet)bet=100;render()}},
