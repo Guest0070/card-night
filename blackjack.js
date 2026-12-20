@@ -74,7 +74,7 @@ function render(){
   const w=fmt(S().chips)+' chips.';
   $('#j-status').textContent=phase==='bet'?`${w} ${S().chips<10?'Open Setup for a free refill.':'Set your bet and deal.'}`:phase==='ins'?`${w} The dealer shows an ace.`:phase==='play'&&!busy?`${w} ${S().bj.tip!==false?'Best play: '+{hit:'hit',stand:'stand',dbl:'double',split:'split'}[book(g.H[g.i],g.D[0],m)]+'.':'Your move.'}`:w;
 }
-async function give(to){const c=draw();to.push(c);snd.card();render();await pause(330)}
+async function give(to){const c=draw();to.push(c);snd.card();K.dealt?.($('#j-stage'),$(to===g?.D?'#j-d':'#j-h'));render();await pause(330)}
 async function deal(){
   if(phase!=='bet'||bet<10||bet>S().chips)return;phase='wait';if(shoe.length<80)shoe=newShoe(K.shuffle);
   S().chips-=bet;snd.chip();g={H:[{c:[],bet,nat:1}],D:[],i:0,open:false,ins:0};K.save();msg('');render();

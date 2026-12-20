@@ -1,5 +1,5 @@
 """Browser checks. Needs: pip install playwright, and Chrome.  Run: python3 tests/page_test.py [site folder]"""
-import functools, http.server, json, os, sys, threading
+import datetime, functools, http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 SITE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..'))
 ONLY = sys.argv[2] if len(sys.argv) > 2 else ''
@@ -8,11 +8,12 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=SITE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://localhost:{srv.server_port}/'
 FAST = """(()=>{const F=%d,d0=Date.now(),n0=performance.now(),D=Date.now.bind(Date),P=performance.now.bind(performance),st=setTimeout,si=setInterval;Date.now=()=>d0+(D()-d0)*F;performance.now=()=>n0+(P()-n0)*F;window.setTimeout=(f,ms,...a)=>st(f,(ms||0)/F,...a);window.setInterval=(f,ms,...a)=>si(f,Math.max(4,(ms||0)/F),...a)})();"""
+_h = datetime.datetime.now(datetime.timezone.utc).hour - 12; NOON = f'Etc/GMT{_h:+d}' if _h else 'Etc/GMT' # about noon, so the trophy for playing at night stays out of the sums
 tests, pw = [], sync_playwright().start()
 exe = os.environ.get('CHROME', '/usr/bin/google-chrome'); chrome = pw.chromium.launch(executable_path=exe if os.path.exists(exe) else None, args=['--no-sandbox'])
 def test(f): tests.append(f); return f
 def page(save=None, fast=0, w=390, h=780, still=False, init='', ctx=None):
-    c = ctx or chrome.new_context(viewport={'width': w, 'height': h}, reduced_motion='reduce' if still else 'no-preference'); q = c.new_page(); q.errs = []
+    c = ctx or chrome.new_context(viewport={'width': w, 'height': h}, reduced_motion='reduce' if still else 'no-preference', timezone_id=NOON); q = c.new_page(); q.errs = []
     q.on('pageerror', lambda x: q.errs.append(str(x)[:300]))
     if save is not None: q.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('teenpatti-v1',%s)}" % json.dumps(save if isinstance(save, str) else json.dumps(save)))
     if fast: q.add_init_script(FAST % fast)
@@ -537,6 +538,31 @@ def saves_travel_as_text_in_the_app():
     q=page({'chips':4321},still=True,init="window.__TAURI_INTERNALS__={invoke:()=>Promise.reject()}"); q.evaluate("K.show('saves');document.querySelector('#vnew').click();document.querySelector('#vform').requestSubmit()"); q.wait_for_timeout(150)
     q.evaluate("[...document.querySelectorAll('#vlist .vslot button')].find(b=>b.textContent==='Export').click()"); s=q.input_value('#gd textarea'); same(json.loads(s)['profile']['chips'],4321)
     q.evaluate("document.querySelector('#gd').close();document.querySelector('#vimport').click()"); q.fill('#gd textarea','nonsense'); q.click('#gd .cta'); assert 'not a Card Night save' in q.inner_text('#gd'); q.fill('#gd textarea',s); q.click('#gd .cta'); same(q.locator('#vlist .vslot').count(),2); same(q.errs,[])
+
+@test
+def the_dealer_can_be_renamed_and_redrawn():
+    q=page({'chips':20000}); a=q.evaluate("document.querySelector('#k-stage .bust').innerHTML"); q.click('#h-dealer'); q.fill('#gd input','<b>Pinky "didi"'); q.click('#gd [data-x=gl]'); q.click('#gd [data-k=cu][data-v="2"]'); q.click('#gd .cta')
+    d=q.evaluate('K.S.dealer'); same([d['n'],d['gl'],d['cu']],['bPinky didi',1,2]); q.reload(); q.wait_for_timeout(400); same(q.evaluate("[...document.querySelectorAll('.dkb b')].map(e=>e.textContent)"),['bPinky didi']*4); assert q.evaluate("document.querySelector('#k-stage .bust').innerHTML")!=a; assert 'bPinky didi' in q.evaluate("document.querySelector('#j-d .av').ariaLabel")
+    q.evaluate("K.show('saves');document.querySelector('#vnew').click();document.querySelector('#vform').requestSubmit()"); q.wait_for_timeout(150); same(q.locator('#vlist .vslot').count()>=1,True); same(q.errs,[])
+    for bad in (5,[],{'n':{},'sk':99,'cu':-1,'vi':'x'}):
+        q=page({'dealer':bad}); same(q.evaluate('K.dealer.who().n'),'Raju'); same(q.errs,[])
+@test
+def the_dealer_never_covers_a_player():
+    for w,h in ((360,620),(390,780),(740,360),(1366,768)):
+        for g,n in (('teen-patti',1),('teen-patti',2),('teen-patti',3),('teen-patti',4),('poker',1),('poker',3),('poker',4),('callbreak',3),('rummy',2)):
+            q=page({'chips':200000,'opp':n,'pk':{'stake':1,'opp':n},'rm':{'opp':n}},w=w,h=h); q.evaluate(f"K.show('{g}');document.querySelector('dialog[open] .cta')?.click()"); q.wait_for_timeout(900)
+            r=q.evaluate("g=>{const t=K.dealer.tables[g],b=t.b.getBoundingClientRect(),k=t.k.querySelector('b').getBoundingClientRect(),o=(a,c)=>Math.max(0,Math.min(a.right,c.right)-Math.max(a.left,c.left))*Math.max(0,Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)),s=t.st.getBoundingClientRect();return[Math.max(0,...[...t.st.querySelectorAll('.seat .av,.seat .plate')].map(e=>e.getBoundingClientRect()).flatMap(e=>[o(e,b)/b.width/b.height,o(e,k)/k.width/k.height])),b.top>=s.top-1&&b.left>=s.left-1&&b.right<=s.right+1]}",g)
+            assert r[0]<.2 and r[1],f'{g} with {n} at {w}x{h}: {r}'
+        same(q.errs,[])
+@test
+def cards_leave_the_dealers_hands_and_the_rangoli_fills_with_the_pot():
+    q=page({'chips':200000}); q.evaluate("K.show('teen-patti')"); q.evaluate("window.__f=0;const d=K.dealt;K.dealt=(...a)=>{window.__f++;d(...a)};document.querySelector('#l-go').click()"); q.wait_for_timeout(4500); same(q.evaluate('__f'),15); a=q.evaluate("document.querySelectorAll('#stage .pt.on').length"); assert 1<=a<=8,a
+    for _ in range(14):
+        if q.locator('#b-raise:not([disabled]):visible').count(): q.click('#b-raise')
+        elif q.locator('#b-next:visible').count(): break
+        q.wait_for_timeout(450)
+        if q.evaluate("document.querySelectorAll('#stage .pt.on').length")>a+3: break
+    assert q.evaluate("document.querySelectorAll('#stage .pt.on').length")>a, 'more petals for a bigger pot'; same(q.errs,[])
 
 bad = 0
 for f in tests:

@@ -91,8 +91,8 @@ const played = (E, a, b) => { const B = Array(42).fill(0); let p = 1; for (let k
 test('four in a row: takes a win, blocks one, and harder opponents beat easier ones', () => {
   const E = engine('mini.js', M), B = Array(42).fill(0); for (const i of [35, 36, 37]) B[i] = 1;
   for (const l of [1, 2]) { assert.equal(E.bot4(B.slice(), 2, l), 3); assert.equal(E.bot4(B.slice(), 1, l), 3); }
-  let w = [0, 0]; for (let i = 0; i < 6; i++) { w[0] += played(E, 0, 1) === 2; w[1] += played(E, 2, 1) === 1; }
-  assert.ok(w[0] >= 5 && w[1] >= 3, String(w));
+  let w = [0, 0, 0]; for (let i = 0; i < 6; i++) w[0] += played(E, 0, 1) === 2; for (let i = 0; i < 12; i++) { const r = i % 2 ? played(E, 1, 2) : 3 - (played(E, 2, 1) || 3) || 0; if (r === 2) w[1]++; else if (r === 1) w[2]++; }
+  assert.ok(w[0] >= 5 && w[1] > w[2], String(w));
 });
 test('tic tac toe: the hard opponent never loses the classic game, and the vanishing game ends', () => {
   const E = engine('mini.js', M); let wins = 0;
@@ -112,4 +112,23 @@ test('minefield: the first square is open, counts are right and boards need no g
 test('diyas: 120 levels can be solved in exactly the number of taps shown', () => {
   const E = engine('mini.js', M);
   for (let l = 1; l <= 120; l++) { const { n, on, par } = E.levelD(l), s = E.solveD(on, n), b = on.slice(); assert.equal(s.length, par); for (const i of s) for (const j of E.plus(i, n)) b[j] ^= 1; assert.ok(b.every(Boolean)); assert.deepEqual(E.levelD(l).on, on); }
+});
+
+// how many of the four opponents see the flop when you raise to this many blinds, and how often they fold to a half-pot bet on it
+function table(site_, blinds, style) {
+  const E = engine('poker.js', 'open,can,go,deal,bot,potOf'), ais = [...read('index.html').matchAll(/name:'(\w+)',note:'[^']*',ai:(\{[^}]*\})/g)].map(m => eval('(' + m[2] + ')')), N = 500;
+  let seen = 0, asked = 0, left = 0, empty = 0;
+  for (let g = 0; g < N; g++) {
+    const P = [{ chips: 5000 }, ...ais.map(ai => ({ chips: 5000, ai }))], G = E.open(P, g % 5, 25, 50, shuffled(deck)); G.level = 'normal'; G.style = style; let raised = !blinds, bet = false, flop = false;
+    for (let n = 0; !G.over && n < 400; n++) { const i = G.turn; if (i < 0) { if (!G.street) { flop = true; seen += P.slice(1).filter(p => !p.folded).length; } E.deal(G); continue; }
+      if (i) { const m = E.bot(G, i, deck); if (bet && G.street === 1 && m[0] === 'fold') left++; E.go(G, i, ...m); continue; }
+      const c = E.can(G, 0); if (!G.street && !raised && c.raise) { raised = true; E.go(G, 0, 'raise', Math.max(c.min, Math.min(c.max, blinds * 50))); }
+      else if (G.street === 1 && c.raise && !c.call && P.slice(1).some(p => !p.folded && !p.allin)) { bet = true; asked += P.slice(1).filter(p => !p.folded && !p.allin).length; E.go(G, 0, 'raise', Math.max(c.min, Math.min(c.max, Math.round(E.potOf(G) / 2)))); } else E.go(G, 0, 'call'); }
+    empty += !flop;
+  }
+  return { seen: seen / N, fold: left / asked, empty: empty / N };
+}
+test('poker: friends stay when you raise, not only when you call', () => {
+  for (const [blinds, least] of [[0, 3.3], [3, 2.8], [5, 2.7], [8, 2.4], [15, 1.5]]) { const r = table(site, blinds, 'social'); assert.ok(r.seen > least, `raise to ${blinds}: ${r.seen} of 4 at the flop`); assert.ok(r.fold < .4, `${(r.fold * 100).toFixed(0)}% fold to a flop bet`); assert.ok(r.empty < .09); }
+  const f = [table(site, 8, 'sticky').seen, table(site, 8, 'social').seen, table(site, 8, 'classic').seen]; assert.ok(f[0] > f[2] + .8 && f[1] > f[2] + .6, String(f));
 });

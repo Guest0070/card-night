@@ -1,7 +1,7 @@
 {
   "name": "card-night-android",
   "private": true,
-  "version": "4.1.1",
+  "version": "4.2.0",
   "scripts": { "test": "node --test tests/back.test.js tests/old.test.js" },
   "devDependencies": { "@tauri-apps/cli": "2.13.1" }
 }

@@ -100,7 +100,7 @@ test('Paired preflop decisions, same seats, cards and price across styles',()=>{
       }
       console.log('Raise to',amount,'folds per 10000 classic/social/persistent',results)
       if(amount===30)assert.ok(results[0]>results[1]&&results[1]>results[2])
-      else assert.equal(new Set(results).size,1)
+      else{assert.ok(results[0]>=results[1]&&results[1]>=results[2]);assert.ok(results[2]>4500,'most still fold to an all-in')}
     }
   }finally{Math.random=real}
 })

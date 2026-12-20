@@ -94,7 +94,8 @@ function equity(cards,board,ranges,DECK,N=320){ // chance to win against the han
   return w/N;
 }
 // Four styles: loose caller, loose raiser, careful raiser, steady regular. They play like friends at home: most stay in
-// to see a cheap flop, a normal raise loses one or two of them, and only a big raise clears the table.
+// to see a cheap flop, a normal raise loses about one of them, a big one two, and only an all-in clears the table.
+// The classic style folds like a careful player. Measured by tests/engines.test.js, both for a call and for a raise.
 function bot(G,i,DECK){ // own cards and public information only
   const easy=G.level==='easy',hard=G.level==='hard'
   const sticky=G.style==='sticky',social=G.style!=='classic'
@@ -102,14 +103,15 @@ function bot(G,i,DECK){ // own cards and public information only
     hard?{...p.ai,agg:Math.min(.9,p.ai.agg+.18),call:.96}:p.ai,c=can(G,i),r=Math.random,n=G.P.filter(p=>!p.out).length,L=alive(G),m=L.length-1,pot=potOf(G),mood=p.mood||0,to=x=>{x=Math.round(x/G.sb)*G.sb;return Math.max(c.min,Math.min(c.max,x>c.max*.7?c.max:x))};p.hard=r()*.35;
   const deep=c.call/(p.chips+p.bet||1),trust=1-.6*(G.lastR===0?G.read||0:0);
   // The style bonus applies only to affordable calls. Never subsidise a shove.
-  const bonus=deep<.15&&c.call<p.chips?(sticky?.25:social?.13:0)+(easy?.08:0):0
+  const bonus=deep<.15&&c.call<p.chips?(sticky?.25:social?.13:0)+(easy?.08:0):0,warm=sticky?1.35:social?1.15:0; // how much they want to play rather than be right
   if(!G.street){
     const t=topOf(...p.cards)*(1+(r()-.5)*(hard?.08:easy?.48:.24)),d=(i-G.dealer+n)%n,sh={2:2,3:1.45,4:1.15}[n]||1,pos=n===2?1:d===0?1.3:d===1?.9:d===2?1.05:d===n-1?1.1:.85,V=Math.min(.92,a.vpip*pos*sh*(1+mood*.25)),J=Math.min(.97,(.5+a.vpip*.9)*pos**.3*sh**.3*(1+mood*.1)),R=Math.min(.6,a.pfr*pos*sh*(1+mood*.15)),lv=G.raises-1;
     const limp=G.P.filter((q,k)=>k!==i&&!q.folded&&q.bet===G.bb&&k!==G.b).length,fold=c.call?['fold']:['call'];
     if(lv<1){if(c.raise&&t<R)return['raise',to(G.bb*(2.3+r()*.9+limp))];if(t<J+bonus+(c.call<G.bb?.08:0))return['call'];return fold} // a cheap look at the flop: nearly everyone at a home table takes it
     let go=(lv===1?Math.max(V*.74,J*.8):V*.3/(lv-1))/(trust*.5+.5),price=c.call/G.bb;if(lv===1)go*=price>14?.3:price>8?.45:price>4.5?.72:1;if(i===G.b&&lv===1)go*=1.3;if(p.bet>G.bb&&lv>1)go=Math.max(go,R*.5);
     if(price<=4.5)go+=bonus*(lv===1?1:.45)
-    if(deep>.35)go=Math.min(go,(p.chips+p.bet<14*G.bb?.26:.1)*(a.call<.9?1.4:1)/trust);p.hard=Math.max(p.hard,1-Math.min(1,Math.abs(t-go)/.12));
+    if(warm){const w=J*warm*(price<=4.5?.98:price<=8?.84:price<=14?.64:.44);go=Math.max(go,lv===1?w:p.bet>G.bb?w*.92:w*.6)} // they came to play: a raise thins the table, it doesn't empty it
+    if(deep>.35)go=Math.min(go,(warm?.24*warm:p.chips+p.bet<14*G.bb?.26:.1)*(a.call<.9?1.4:1)/trust);p.hard=Math.max(p.hard,1-Math.min(1,Math.abs(t-go)/.12));
     if(c.raise&&lv<4&&(t<R*(lv===1?.26:.1)||lv===1&&r()<a.bluff*.12&&t<V))return['raise',to(G.cur*(2.6+r()*.7)+pot*.1)];
     return t<go?['call']:fold;
   }
@@ -120,7 +122,7 @@ function bot(G,i,DECK){ // own cards and public information only
     if(i===G.aggr&&G.street===1&&r()<[0,.56,.36,.18,.1][m]+a.agg*.2)return['raise',bet(.33+r()*.25)];
     if(r()<a.bluff*(m===1?.5:.14)*(1+mood*.4))return['raise',bet(.45+r()*.35)];return['call'];
   }
-  const size=c.call/Math.max(1,pot-c.call),need=c.call/(pot+c.call),e=e0+(size<=.6&&G.street<3?bonus*.52:0)-(.055+.1*Math.min(1.2,size)+.08*(G.raises-1)+.02*(G.street-1))*trust+(r()-.5)*.05,k=a.call*(G.street<3?.9:1)*(1-mood*.06);
+  const size=c.call/Math.max(1,pot-c.call),need=c.call/(pot+c.call),e=e0+(deep<.5?warm*(G.street===3?.03:size<=.8?.15:size<=1.3?.08:.03):0)-(.055+.1*Math.min(1.2,size)+.08*(G.raises-1)+.02*(G.street-1))*trust+(r()-.5)*.05,k=a.call*(G.street<3?.9:1)*(1-mood*.06);
   p.hard=Math.max(p.hard,1-Math.min(1,Math.abs(e-need*k)/.13));
   if(c.raise&&G.raises<4){if(e>(m===1?.7:.6)+.07*(G.raises-1)&&r()<.25+a.agg*.45)return['raise',bet(.6+r()*.5)];if(G.street<3&&G.raises<2&&e>.26&&e<.48&&m===1&&r()<a.bluff*.3)return['raise',bet(.7+r()*.3)]}
   return e>need*k||deep<.25&&r()<.04?['call']:['fold'];
@@ -172,7 +174,7 @@ function render(){
   const b=G?G.board:[],box=$('#k-board'),key=b.map(c=>c.r+'-'+c.s).join();
   if(box.dataset.b!==key||!box.children.length){const old=(box.dataset.b||'').split(',').filter(Boolean).length;box.dataset.b=key;
     if(b.length<=old||!old){box.innerHTML=''}else while(box.children.length>old)box.lastChild.remove();
-    for(let k=box.children.length;k<5;k++){const d=document.createElement('div');if(b[k]){d.style.display='contents';box.append(d);setCards(d,[b[k]],true);d.firstChild.animate(K.still?[]:[{translate:'0 -46px',scale:.4},{translate:'0 0',scale:1}],{duration:430,delay:(k-old)*120,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'backwards'})}else{d.className='slot';box.append(d)}}}
+    for(let k=box.children.length;k<5;k++){const d=document.createElement('div');if(b[k]){d.style.display='contents';box.append(d);K.dealt?.($('#k-stage'),d.firstChild||box);setCards(d,[b[k]],true);d.firstChild.animate(K.still?[]:[{translate:'0 -46px',scale:.4},{translate:'0 0',scale:1}],{duration:430,delay:(k-old)*120,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'backwards'})}else{d.className='slot';box.append(d)}}}
   FX.num($('#k-pot'),G?G.over?G.over.pot:potOf(G):0,fmt);FX.num($('#k-chips'),P[0]?P[0].chips:K.S.chips,fmt);
   if(!P.length){setCards($('#k-mine'),null);$('#k-hint').hidden=true}
   P.forEach((p,i)=>{const e=seat(i),on=!!G&&!!p.cards,t=e.querySelector('.tag');
@@ -212,7 +214,7 @@ function tells(o){ // what one event sounds and reads like from seat 0, also on 
     else{snd.chip();const w=m==='call'?'call':first?'bet':'raise';say(i,all?'All in!':w==='call'?'Call':`${w==='bet'?'Bet':'Raise'} ${fmt(x)}`);note(all?`${n} ${v('are','is')} all in.`:w==='call'?`${n} ${v('call','calls')} ${fmt(paid)}.`:w==='bet'?`${n} ${v('bet','bets')} ${fmt(x)}.`:`${n} ${v('raise','raises')} to ${fmt(x)}.`)}}
 }
 const sweep=who=>{if(G?.fast)return;snd.chip();return Promise.all(who.map(i=>move('fly',spot(i),pot$(),330)))};
-async function dealt(me){if(!K.still)for(let k=0;k<2;k++){await Promise.all(P.map((_,j)=>{const i=(G.dealer+1+j)%P.length;return P[i].out?0:sleep(j*55*spd()).then(()=>{if(me===run){snd.card();return move('dealt',pot$(),spot(i),230)}})}));if(me!==run)return}}
+async function dealt(me){if(!K.still)for(let k=0;k<2;k++){await Promise.all(P.map((_,j)=>{const i=(G.dealer+1+j)%P.length;return P[i].out?0:sleep(j*55*spd()).then(()=>{if(me===run){snd.card();K.dealt?.($('#k-stage'),spot(i));return move('dealt',K.deck?.($('#k-stage'))||pot$(),spot(i),230)}})}));if(me!==run)return}}
 function cheer(){
   const o=G.over,win=P[0].won>0;if(!P[0].out){win?snd.win():snd.lose();K.over(N,P[0].won===P[0].put?null:win&&P[0].won>P[0].put)}if(T&&K.view!==N)return;
   if(win&&P[0].won>P[0].put)FX.win(P[0].won-P[0].put,bl[1]*2,pot$());else{o.w.forEach(i=>{FX.burst(spot(i),18);FX.ring(spot(i),110)});if(!P[0].folded)FX.shake($('#k-mine'))}

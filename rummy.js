@@ -169,7 +169,7 @@ const pickCard=e=>{const el=e.target.closest('.card');if(!el||phase!=='disc')ret
 $('#r-hand').addEventListener('click',pickCard);$('#r-hand').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCard(e)}});
 $('#r-disc').onclick=()=>phase==='disc'&&sel&&give(['throw',sel]);$('#r-dec').onclick=()=>phase==='disc'&&now.valid&&give(['declare',now.out]);$('#r-next').onclick=()=>mt?mt.over?MP.over():mt.skip():B.length?phase==='end'&&round():setup();
 const go=async(a,b)=>{const t=mt;await K.fly('dealt',a,b,320,0,$('#r-stage'));if(!t&&mt)await table.wait(()=>mt,N)};
-const dealt=()=>{note('Dealing thirteen cards each.');render();FX.rise($('#r-hand').querySelectorAll('.card'),38,60);if(!K.still)for(let k=0;k<6;k++)setTimeout(snd.card,k*90)};
+const dealt=()=>{note('Dealing thirteen cards each.');render();K.round?.($('#r-stage'),[...B.map((_,i)=>seat(i+1).querySelector('.av')),$('#r-hand')]);FX.rise($('#r-hand').querySelectorAll('.card'),38,60);if(!K.still)for(let k=0;k<6;k++)setTimeout(snd.card,k*90)};
 async function round(){
   const me=run=++uid,t=mt;if(!t){if(K.S.chips<80*val){setup();return}B.forEach(b=>{if(b.chips<80*val)b.chips=val*(400+rnd(400))})}$('#r-win').innerHTML='';log=[];sel=fresh=null;
   const keep=G?.next??rnd(B.length+1);G=start(B.length+1,K.shuffle);G.turn=keep;phase='deal';if(t){t.round++;relabel(G)}else{K.S.rm.n=(K.S.rm.n||0)+1;K.save()}t?.say({k:'deal'});dealt();await pause(900);

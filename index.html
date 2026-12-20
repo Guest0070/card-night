@@ -684,7 +684,7 @@ async function doMove(i,m){
 }
 async function dealt(me){ // the boot goes in and the cards go round
   await Promise.all(P.map((p,i)=>p.out?0:fly('fly',spot(i),$('#potn'),380,i*50)));if(me!==run)return;
-  if(!still)for(let k=0;k<(HANDN[kind(G.v)]||3);k++){await Promise.all(P.map((_,j)=>{const i=(G.dealer+1+j)%P.length;return P[i].out?0:sleep(j*55*spd()).then(()=>{if(me!==run)return;snd.card();return fly('dealt',$('#potn'),spot(i),230)})}));if(me!==run)return}
+  if(!still)for(let k=0;k<(HANDN[kind(G.v)]||3);k++){await Promise.all(P.map((_,j)=>{const i=(G.dealer+1+j)%P.length;return P[i].out?0:sleep(j*55*spd()).then(()=>{if(me!==run)return;snd.card();K.dealt?.($('#stage'),spot(i));return fly('dealt',K.deck?.($('#stage'))||$('#potn'),spot(i),230)})}));if(me!==run)return}
 }
 async function playHand(){
   const me=++run;give=null;want=null;
@@ -804,7 +804,7 @@ const C={id:'teen-patti',get acts(){return $('#acts')},get next(){return $('#b-n
 /* table setup */
 $('#varlist').innerHTML=Object.values(VAR).slice(1).map(v=>`<li><b>${v[0]}:</b> ${v[2]}</li>`).join('');
 const levels=[['easy','Easy',''],['normal','Normal',''],['hard','Hard','']]
-const styles=[['classic','Classic','old fold rates'],['social','Social','more flops'],['sticky','Persistent','more calls']]
+const styles=[['social','Friendly','most stay in'],['sticky','Stubborn','they hardly fold'],['classic','Careful','they fold a lot']]
 const botLevel=(state)=>['easy','hard'].includes(state?.level)?state.level:'normal'
 const OPT={level:levels,variant:[...Object.entries(VAR).map(([k,v])=>[k,v[0],v[1]]),['mix','Surprise me','a new one every hand']],boot:[[10,'10','easy stakes'],[100,'100','house stakes'],[1000,'1,000','high stakes']],opp:[[2,'Two',''],[3,'Three',''],[4,'Four','']],speed:[['relaxed','Relaxed',''],['normal','Normal',''],['quick','Quick','']]};
 const usable=b=>S.chips>=b*10;
@@ -943,7 +943,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="deals.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script><script src="art.js"></script><script src="looks.js"></script><script src="fun.js"></script>
-<script src="mini.js"></script><script src="night-plus.js"></script><script src="saves.js"></script>
+<script src="mini.js"></script><script src="night-plus.js"></script><script src="saves.js"></script><script src="dealer.js"></script>
 <script>window.MP?.register?.('teen-patti',K.games['teen-patti'].mp);K.loaded=1;K.route()</script><script src="club.js"></script></body></html>
 
 

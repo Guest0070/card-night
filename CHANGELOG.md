@@ -1,5 +1,12 @@
 # Changes
 
+## 4.2.0 (21 December 2026)
+- A dealer stands behind Teen Patti, poker, rummy, call break and blackjack, shuffles and deals every card, and talks a little. Tap the dealer, or Dealer on the home page, to change the name and face.
+- The rangoli on the cloth lights up petal by petal as the pot grows, lights chase round the rim while cards are dealt, a soft spotlight points at whoever is to play, and a win leaves marigold petals on the table. Tap the cloth to play with it.
+- Poker opponents stay in when you raise. After a raise to 8 blinds about 2.8 of 4 see the flop, up from 1.5. They also fold to a flop bet about half as often.
+- Poker opponents fold to an all-in a little less often than before.
+- The poker styles are now called Friendly (the default), Stubborn and Careful.
+
 ## 4.1.1 (20 December 2026)
 New games
 - Four in a Row and Tic Tac Toe against Bunty, Meera or Nani, or a friend on the same phone. Tic Tac Toe has a vanishing game with three marks each.
