@@ -91,11 +91,13 @@ function toRoom(){halt();tell();screen='room';K.show('friends');draw(1)}
 const FIRST=['teen-patti','poker','rummy','callbreak'],rank=g=>(FIRST.indexOf(g)+9)%9,games=()=>Object.keys(DEF).sort((a,b)=>rank(a)-rank(b)),pick=()=>DEF[me.game]?me.game:games()[0]||'';
 const SPEED={key:'speed',label:'Speed',list:[['relaxed','Relaxed',''],['normal','Normal',''],['quick','Quick','']],def:'normal'};
 const fixed=g=>DEF[g]?.seats||(g==='callbreak'?4:0);
-const optsOf=g=>{const l=(DEF[g]?.options||[]).slice();if(!l.some(o=>o.key==='speed'))l.push(SPEED);return l};
+const optsOf=g=>{const l=(DEF[g]?.options||[]).slice();l.unshift({key:'level',label:'Bot difficulty',list:K.levels,def:'normal'});
+  if(g==='poker')l.splice(1,0,{key:'style',label:'Poker bot style',list:K.styles,def:'social'});
+  if(!l.some(o=>o.key==='speed'))l.push(SPEED);return l};
 function chosen(g){const r={},s=me.opts[g]||{};if(!DEF[g])return r;for(const o of optsOf(g)){const h=o.list.find(x=>String(x[0])===String(s[o.key]))||o.list.find(x=>x[0]===o.def)||o.list[0];r[o.key]=h?.[0]}if(!DEF[g].options?.some(o=>o.key==='bots'))r.bots=plan(g).bots;return r}
 function plan(g){ // seats, bots, and why Start is off
   const d=DEF[g];if(!d)return{bots:0,lo:0,hi:0,bad:'Choose a game'};const n=MP.people.length,f=fixed(g),min=f||d.min||2,max=f||d.max||5,lo=Math.max(0,min-n),hi=Math.max(0,max-n);
-  const bots=Math.min(hi,Math.max(lo,+(me.opts[g]?.bots??0)||0)),here=MP.people.filter(p=>p.here).length;
+  const requested=Number(me.opts[g]?.bots),bots=Math.min(hi,Math.max(lo,Number.isInteger(requested)?requested:0)),here=MP.people.filter(p=>p.here).length;
   return{bots,lo,hi,bad:n>max?`${title(g)} has ${max} seats and there are ${n} of you`:n<2?'Waiting for one more person':here<n?'Waiting for '+MP.people.find(p=>!p.here).name:''}}
 
 /* guest: what the host says */
@@ -315,13 +317,19 @@ function opt(){
   const g=pick(),p=plan(g),d=DEF[g],go=$('#mp-go');if(!go)return;const c=chosen(g),key=games().join()+g;
   if($('#mp-op').dataset.k!==key){$('#mp-op').dataset.k=key;const own=d?.options?.some(o=>o.key==='bots');
     $('#mp-gm').innerHTML=K.opts('mpg',games().map(x=>{const f=fixed(x),a=DEF[x];return[x,title(x),f?`${f} seats`:`${a.min||2} to ${a.max||5} players`]}),g)+'<div style="height:16px"></div>';
-    $('#mp-op').innerHTML=d?(own?'':'<div class="mp-s"><span id="mp-bt"></span><div class="mp-st"><button type="button" id="mp-b0" aria-label="Fewer bots">−</button><b id="mp-bn"></b><button type="button" id="mp-b1" aria-label="More bots">+</button></div></div>')+optsOf(g).map(o=>`<fieldset><legend>${esc(o.label)}</legend>${K.opts('mpo-'+o.key,o.list,c[o.key])}</fieldset>`).join(''):'';
-    if(!own&&d)for(const[i,s]of[['#mp-b0',-1],['#mp-b1',1]])$(i).onclick=()=>{const G=pick(),q=plan(G);(me.opts[G]??={}).bots=Math.max(q.lo,Math.min(q.hi,q.bots+s));keep();snd.chip();opt();FX.pop($('#mp-bn'));tell()}}
-  if($('#mp-bn')){$('#mp-bn').textContent=p.bots;$('#mp-b0').disabled=p.bots<=p.lo;$('#mp-b1').disabled=p.bots>=p.hi;$('#mp-bt').innerHTML=`Computer players<small>${p.hi===0?'Every seat is taken':p.lo===p.hi?'They fill the empty seats':`Up to ${p.hi}`}</small>`}
+    $('#mp-op').innerHTML=d?(own?'':'<div class="mp-s"><span id="mp-bt"></span><div class="mp-st"><button type="button" id="mp-b0" aria-label="Fewer bots">−</button><b id="mp-bn" aria-live="polite"></b><button type="button" id="mp-b1" aria-label="More bots">+</button></div></div><div id="mp-fillers" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button type="button" class="sub" style="flex:1;margin:0" id="mp-fill">Fill seats</button><button type="button" class="sub" style="flex:1;margin:0" id="mp-clear">Clear bots</button></div>')+optsOf(g).map(o=>`<fieldset><legend>${esc(o.label)}</legend>${K.opts('mpo-'+o.key,o.list,c[o.key])}</fieldset>`).join(''):'';
+    if(!own&&d)for(const[i,s]of[['#mp-b0',-1],['#mp-b1',1],['#mp-fill',9],['#mp-clear',-9]])$(i).onclick=()=>{const G=pick(),q=plan(G);(me.opts[G]??={}).bots=Math.max(q.lo,Math.min(q.hi,q.bots+s));keep();snd.chip();opt();FX.pop($('#mp-bn'));tell()}}
+  if($('#mp-bn')){$('#mp-bn').textContent=p.bots;$('#mp-b0').disabled=p.bots<=p.lo;$('#mp-b1').disabled=p.bots>=p.hi;$('#mp-bt').innerHTML=`Bots · ${MP.people.length+p.bots} seated<small>${p.hi===0?'Every seat is taken':p.lo===p.hi?'They fill the empty seats':`Up to ${p.hi}`}</small>`}
+  if($('#mp-fillers')){
+    $('#mp-fillers').hidden=p.lo===p.hi
+    $('#mp-fill').disabled=p.bots===p.hi
+    $('#mp-clear').disabled=p.bots===p.lo
+    for(const input of $$('#mp-op input[name="mpo-level"],#mp-op input[name="mpo-style"]'))input.closest('fieldset').hidden=!p.bots
+  }
   go.disabled=!!p.bad;go.textContent=p.bad||'Start '+title(g)}
 function guestRoom(){
   root.className='';const g=room?.pick,d=DEF[g],late=room?.playing&&!MP.game,o=room?.opts||{};
-  const sum=d?[o.bots>0?`${o.bots} computer player${o.bots>1?'s':''}`:'',...optsOf(g).filter(x=>x.key!=='bots').map(x=>{const h=x.list.find(l=>String(l[0])===String(o[x.key]));return h&&x.label+': '+h[1]}).filter(Boolean)].filter(Boolean):[];
+  const sum=d?[o.bots>0?`${o.bots} computer player${o.bots>1?'s':''}`:'',...optsOf(g).filter(x=>x.key!=='bots'&&(o.bots>0||!['level','style'].includes(x.key))).map(x=>{const h=x.list.find(l=>String(l[0])===String(o[x.key]));return h&&x.label+': '+h[1]}).filter(Boolean)].filter(Boolean):[];
   const said=status==='lost'?'Connection lost. Trying again':status==='gone'?'Couldn’t get back to the table':late?'A game is on. You are in for the next one':`Waiting for ${hostName} to start`;
   root.innerHTML=`<h2>${esc(hostName)}’s table</h2><p class="lead" role="status">${esc(said)}</p>${noteHTML()}${status==='gone'?'<div class="mp-c"><button class="cta" id="mp-re">Try again</button></div>':''}<div class="mp-c"><h3>${MP.people.length+MP.waiting.length} people here</h3>${list([...MP.people,...MP.waiting])}</div>${d?`<div class="mp-c"><h3>${esc(title(g))}</h3>${sum.map(t=>`<p style="margin:0;font-weight:600">${esc(t)}</p>`).join('')}</div>`:''}<button class="mp-l mp-mid" id="mp-end">Leave the table</button>`;
   $('#mp-end').onclick=askLeave;const r=$('#mp-re');if(r)r.onclick=()=>link?.again()}

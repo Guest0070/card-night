@@ -36,7 +36,12 @@ function needs(G,p){
 function seek(G,i){const n=G.P.length;G.turn=-1;for(let k=1;k<=n;k++){const j=(i+k)%n;if(needs(G,G.P[j])){G.turn=j;return}}}
 function open(P,dealer,sb,bb,deck){
   const n=P.length,d=deck.slice();
-  for(const p of P)Object.assign(p,{cards:p.out?null:[d.pop(),d.pop()],bet:0,put:0,folded:!!p.out,allin:false,acted:false,show:false,won:0,rng:1});
+  for(const p of P)Object.assign(p,{cards:p.out?null:[],bet:0,put:0,folded:!!p.out,allin:false,acted:false,show:false,won:0,rng:1});
+  for(let round=0;round<2;round++)for(let j=1;j<=n;j++){
+    const p=P[(dealer+j)%n]
+    if(!p.out)p.cards.push(d.pop())
+  }
+  for(const p of P)if(p.cards)p.cards.sort((a,b)=>b.r-a.r||a.s-b.s)
   const nx=i=>{do i=(i+1)%n;while(P[i].out);return i},s=P.filter(p=>!p.out).length===2?dealer:nx(dealer),b=nx(s),G= // p.out: sits this hand out (shared tables only)
    {P,dealer,sb,bb,s,b,d,board:[],street:0,cur:bb,minR:bb,raises:1,over:null,turn:-1};
   put(P[s],sb);put(P[b],bb);seek(G,b);return G;
@@ -56,6 +61,7 @@ function go(G,i,m,to){
 function deal(G){ // close the betting round
   G.P.forEach(p=>{p.bet=0;p.acted=false});G.cur=0;G.minR=G.bb;G.raises=0;
   if(G.street===3)return finish(G);
+  G.d.pop() // Burn before each community street.
   for(let k=G.street?1:3;k--;)G.board.push(G.d.pop());
   G.street++;seek(G,G.dealer);
 }
@@ -90,25 +96,31 @@ function equity(cards,board,ranges,DECK,N=320){ // chance to win against the han
 // Four styles: loose caller, loose raiser, careful raiser, steady regular. They play like friends at home: most stay in
 // to see a cheap flop, a normal raise loses one or two of them, and only a big raise clears the table.
 function bot(G,i,DECK){ // own cards and public information only
-  const p=G.P[i],a=p.ai,c=can(G,i),r=Math.random,n=G.P.filter(p=>!p.out).length,L=alive(G),m=L.length-1,pot=potOf(G),mood=p.mood||0,to=x=>{x=Math.round(x/G.sb)*G.sb;return Math.max(c.min,Math.min(c.max,x>c.max*.7?c.max:x))};p.hard=r()*.35;
+  const easy=G.level==='easy',hard=G.level==='hard'
+  const sticky=G.style==='sticky',social=G.style!=='classic'
+  const p=G.P[i],a=easy?{...p.ai,pfr:p.ai.pfr*.6,bluff:.025,agg:.18,call:.76}:
+    hard?{...p.ai,agg:Math.min(.9,p.ai.agg+.18),call:.96}:p.ai,c=can(G,i),r=Math.random,n=G.P.filter(p=>!p.out).length,L=alive(G),m=L.length-1,pot=potOf(G),mood=p.mood||0,to=x=>{x=Math.round(x/G.sb)*G.sb;return Math.max(c.min,Math.min(c.max,x>c.max*.7?c.max:x))};p.hard=r()*.35;
   const deep=c.call/(p.chips+p.bet||1),trust=1-.6*(G.lastR===0?G.read||0:0);
+  // The style bonus applies only to affordable calls. Never subsidise a shove.
+  const bonus=deep<.15&&c.call<p.chips?(sticky?.25:social?.13:0)+(easy?.08:0):0
   if(!G.street){
-    const t=topOf(...p.cards)*(1+(r()-.5)*.24),d=(i-G.dealer+n)%n,sh={2:2,3:1.45,4:1.15}[n]||1,pos=n===2?1:d===0?1.3:d===1?.9:d===2?1.05:d===n-1?1.1:.85,V=Math.min(.92,a.vpip*pos*sh*(1+mood*.25)),J=Math.min(.97,(.5+a.vpip*.9)*pos**.3*sh**.3*(1+mood*.1)),R=Math.min(.6,a.pfr*pos*sh*(1+mood*.15)),lv=G.raises-1;
+    const t=topOf(...p.cards)*(1+(r()-.5)*(hard?.08:easy?.48:.24)),d=(i-G.dealer+n)%n,sh={2:2,3:1.45,4:1.15}[n]||1,pos=n===2?1:d===0?1.3:d===1?.9:d===2?1.05:d===n-1?1.1:.85,V=Math.min(.92,a.vpip*pos*sh*(1+mood*.25)),J=Math.min(.97,(.5+a.vpip*.9)*pos**.3*sh**.3*(1+mood*.1)),R=Math.min(.6,a.pfr*pos*sh*(1+mood*.15)),lv=G.raises-1;
     const limp=G.P.filter((q,k)=>k!==i&&!q.folded&&q.bet===G.bb&&k!==G.b).length,fold=c.call?['fold']:['call'];
-    if(lv<1){if(c.raise&&t<R)return['raise',to(G.bb*(2.3+r()*.9+limp))];if(t<J+(c.call<G.bb?.08:0))return['call'];return fold} // a cheap look at the flop: nearly everyone at a home table takes it
+    if(lv<1){if(c.raise&&t<R)return['raise',to(G.bb*(2.3+r()*.9+limp))];if(t<J+bonus+(c.call<G.bb?.08:0))return['call'];return fold} // a cheap look at the flop: nearly everyone at a home table takes it
     let go=(lv===1?Math.max(V*.74,J*.8):V*.3/(lv-1))/(trust*.5+.5),price=c.call/G.bb;if(lv===1)go*=price>14?.3:price>8?.45:price>4.5?.72:1;if(i===G.b&&lv===1)go*=1.3;if(p.bet>G.bb&&lv>1)go=Math.max(go,R*.5);
+    if(price<=4.5)go+=bonus*(lv===1?1:.45)
     if(deep>.35)go=Math.min(go,(p.chips+p.bet<14*G.bb?.26:.1)*(a.call<.9?1.4:1)/trust);p.hard=Math.max(p.hard,1-Math.min(1,Math.abs(t-go)/.12));
     if(c.raise&&lv<4&&(t<R*(lv===1?.26:.1)||lv===1&&r()<a.bluff*.12&&t<V))return['raise',to(G.cur*(2.6+r()*.7)+pot*.1)];
     return t<go?['call']:fold;
   }
-  const rg=L.filter(q=>q!==p).map(q=>q.rng??1),e0=equity(p.cards,G.board,rg,DECK),fair=1/(m+1),bet=f=>to(G.cur+(pot+c.call)*f);
+  const rg=L.filter(q=>q!==p).map(q=>q.rng??1),e0=equity(p.cards,G.board,rg,DECK,hard?520:easy?120:320),fair=1/(m+1),bet=f=>to(G.cur+(pot+c.call)*f);
   if(!c.call){
     const good=e0>fair+(m===1?.12:.17),big=e0>.86;if(!c.raise)return['call'];
     if(good&&r()<(big&&G.street<3?.55:.62)+a.agg*.35)return['raise',bet(big?.55+r()*.45:.4+r()*.35)];
     if(i===G.aggr&&G.street===1&&r()<[0,.56,.36,.18,.1][m]+a.agg*.2)return['raise',bet(.33+r()*.25)];
     if(r()<a.bluff*(m===1?.5:.14)*(1+mood*.4))return['raise',bet(.45+r()*.35)];return['call'];
   }
-  const size=c.call/Math.max(1,pot-c.call),need=c.call/(pot+c.call),e=e0-(.055+.1*Math.min(1.2,size)+.08*(G.raises-1)+.02*(G.street-1))*trust+(r()-.5)*.05,k=a.call*(G.street<3?.9:1)*(1-mood*.06);
+  const size=c.call/Math.max(1,pot-c.call),need=c.call/(pot+c.call),e=e0+(size<=.6&&G.street<3?bonus*.52:0)-(.055+.1*Math.min(1.2,size)+.08*(G.raises-1)+.02*(G.street-1))*trust+(r()-.5)*.05,k=a.call*(G.street<3?.9:1)*(1-mood*.06);
   p.hard=Math.max(p.hard,1-Math.min(1,Math.abs(e-need*k)/.13));
   if(c.raise&&G.raises<4){if(e>(m===1?.7:.6)+.07*(G.raises-1)&&r()<.25+a.agg*.45)return['raise',bet(.6+r()*.5)];if(G.street<3&&G.raises<2&&e>.26&&e<.48&&m===1&&r()<a.bluff*.3)return['raise',bet(.7+r()*.3)]}
   return e>need*k||deep<.25&&r()<.04?['call']:['fold'];
@@ -222,7 +234,7 @@ async function hand(){
     }
     const i=G.turn,p=P[i],c=can(G,i);let m,x;
     if(T&&(!i||p.id))[m,x]=await T.wait(i,'move',[c.call?'fold':'call']);
-    else if(i){G.read=T?0:K.S.rd.p||0;[m,x]=bot(G,i,K.DECK);render();await pause(450+Math.random()*350+p.hard*1400)}else{to=first$();const pr=new Promise(r=>give=r);snd.turn();render();[m,x]=await pr}
+    else if(i){G.level=K.botLevel(T?MP.opts:K.S.pk);G.style=(T?MP.opts:K.S.pk).style;G.read=T?0:K.S.rd.p||0;[m,x]=bot(G,i,K.DECK);render();await pause(450+Math.random()*350+p.hard*1400)}else{to=first$();const pr=new Promise(r=>give=r);snd.turn();render();[m,x]=await pr}
     if(me!==run)return;
     const first=!G.cur,paid=go(G,i,m,x);
     tells({k:'m',i,m,x,paid,all:p.allin,first});
@@ -232,7 +244,7 @@ async function hand(){
   if(!T){
     P.forEach((p,i)=>{if(i)p.mood=Math.max(-1,Math.min(1,(p.mood||0)*.65+(p.won>p.put?.2:p.put>30*bl[1]?.7:0)))});
     if(o.show&&P[0].show&&G.lastR===0&&G.board.length===5)K.S.rd.p=(K.S.rd.p||0)*.75+(ev([...P[0].cards,...G.board])<2*16**5?.25:0);
-    if(win){S.w=(S.w||0)+1;S.big=Math.max(S.big||0,P[0].won)}S.net=(S.net||0)+P[0].won-P[0].put;bank()}
+    K.daily?.beforeScore();if(win){S.w=(S.w||0)+1;S.big=Math.max(S.big||0,P[0].won)}S.net=(S.net||0)+P[0].won-P[0].put;bank()}
   tells({k:'end'});render();await pause(o.show?900:300);if(me!==run)return;
   if(T){T.emit({k:'win'});T.push()}await cheer();if(me!==run)return;
   phase='end';T?.over();render();
@@ -257,9 +269,10 @@ window.MP?.register?.(N,MPG);
 function setup(){
   const tot=K.S.chips,o=STAKES.map(([a,b],k)=>[k,`${a} / ${b}`,`buy in ${fmt(b*100)}`,tot+(P[0]?.chips||0)<b*20]);let pick=K.S.pk.stake??0;if(o[pick][3])pick=0;
   const mid=G&&!G.over,b=K.dlg('Poker',`<form><div class="wal"><span>Play chips in your wallet</span><b>${fmt(tot)}</b></div>${P.length?`<p>${fmt(P[0].chips)} more on this table. They come back to your wallet when you leave or change table.</p><button type="button" class="sub" id="k-leave">Leave table</button>`:''}
-  ${tot+(P[0]?.chips||0)<2000?'<button type="button" class="sub" id="k-fill">Refill to 20,000 chips, free</button>':''}<fieldset><legend>Blinds</legend>${K.opts('stake',o,pick)}</fieldset><fieldset><legend>Opponents</legend>${K.opts('opp',[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four']],K.S.pk.opp||4).replace('"opts"','"opts" style="grid-template-columns:repeat(4,minmax(0,1fr))"')}</fieldset>${K.speeds()}
+  ${tot+(P[0]?.chips||0)<2000?'<button type="button" class="sub" id="k-fill">Refill to 20,000 chips, free</button>':''}<fieldset><legend>Blinds</legend>${K.opts('stake',o,pick)}</fieldset><fieldset><legend>Opponents</legend>${K.opts('opp',[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four']],K.S.pk.opp||4).replace('"opts"','"opts" style="grid-template-columns:repeat(4,minmax(0,1fr))"')}</fieldset>${K.botSettings(K.S.pk,true)}
+${K.speeds()}
   <button class="cta" ${o[0][3]?'disabled style="opacity:.5"':''}>Sit down and play</button>${mid?'<p style="margin:12px 0 0">A new table folds the hand you are in.</p>':''}</form>`);
-  b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);K.S.pk.stake=+d.get('stake');K.S.pk.opp=+d.get('opp');K.S.speed=d.get('speed');$('#gd').close();sit(K.S.pk.opp,STAKES[K.S.pk.stake]);hand()};
+  b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);K.S.pk.stake=+d.get('stake');K.S.pk.opp=+d.get('opp');K.S.pk.level=d.get('level');K.S.pk.style=d.get('style');K.S.speed=d.get('speed');$('#gd').close();sit(K.S.pk.opp,STAKES[K.S.pk.stake]);hand()};
   const l=$('#k-leave');if(l)l.onclick=()=>{leave();setup()};const f=$('#k-fill');if(f)f.onclick=()=>{leave();K.refill();setup()};
 }
 K.games.poker={title:'Poker',setup:()=>T||setup(),reset(){P=[];G=null;leave()},show(){render();if(!P.length&&!window.MP?.on)setup()},keys:{f:'#k-fold',c:'#k-call',r:'#k-raise',n:'#k-next',k:'#k-skip'},

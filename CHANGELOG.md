@@ -1,5 +1,23 @@
 # Changes
 
+## 4.1.1 (20 December 2026)
+New games
+- Four in a Row and Tic Tac Toe against Bunty, Meera or Nani, or a friend on the same phone. Tic Tac Toe has a vanishing game with three marks each.
+- Sliding Tiles with numbers or pictures, Minefield with boards made to need no guessing, Light the Diyas with levels and stars, and Memory pairs with a daily deal and two players.
+
+Added
+- Themes button on the home page, and a Midnight theme.
+- Game search, favourites, recent games and Surprise me.
+- Saved games: six slots to save, edit, load, export and import.
+- Bot difficulty for Teen Patti, poker, rummy and call break, and three bot styles for poker.
+- Difficulty and two power-ups in each arcade game.
+- New Klondike, Spider, FreeCell, Pyramid and TriPeaks deals all have a checked solution, and Hint can show and play the next step. Moves it plays for you are not paid.
+- Hi-lo deals a whole climb from one deck and counts the cards that are left.
+
+Fixed
+- A dead end in Pyramid or TriPeaks no longer counts as a loss after a profile reset.
+- Collecting all three daily goals without the bonus now pays the bonus when the day changes.
+
 ## 1.4.1 (18 December 2026)
 Chips
 - Closing or reloading the page in the middle of a round gives your bet back.

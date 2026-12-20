@@ -1,6 +1,22 @@
 {
 /*ENGINE*/
 const pt=(c,w)=>c.j||c.r===w?0:c.r>10?10:c.r,wildc=(c,w)=>!!c.j||c.r===w;
+function sortedMeld(cards,type,w){
+  const suitOrder=(a,b)=>a.s-b.s||a.id-b.id
+  if(type==='set')return cards.slice().sort((a,b)=>Number(wildc(a,w))-Number(wildc(b,w))||suitOrder(a,b))
+  const jokers=type==='pure'?[]:cards.filter(c=>wildc(c,w))
+  const natural=cards.filter(c=>!jokers.includes(c)).sort((a,b)=>a.r-b.r||suitOrder(a,b))
+  if(!natural.length)return jokers
+  const low=natural.at(-1).r===14&&natural.at(-1).r-natural[0].r>=cards.length
+  if(low)natural.unshift(natural.pop())
+  const rank=c=>low&&c.r===14?1:c.r,out=[]
+  for(const c of natural){
+    if(out.length)for(let gap=rank(c)-rank(out.at(-1))-1;gap>0&&jokers.length;gap--)out.push(jokers.shift())
+    out.push(c)
+  }
+  while(jokers.length){if(rank(natural.at(-1))+jokers.length>14)out.unshift(jokers.shift());else out.push(jokers.shift())}
+  return out
+}
 function melds(h,w){ // every legal group in the hand, as bit masks
   const seen=new Map(),add=(m,t)=>{const o=seen.get(m);if(!o||t==='pure'||t==='seq'&&o==='set')seen.set(m,t)},J=[];h.forEach((c,i)=>wildc(c,w)&&J.push(i));
   const pick=(k,f,from=0,m=0)=>{if(!k)return f(m);for(let i=from;i<=J.length-k;i++)pick(k-1,f,i+1,m|1<<J[i])};
@@ -40,15 +56,22 @@ function least(h,w){ // the same hand laid out so that it costs the fewest point
     best={...best,g,points,spare:dead.filter(c=>wildc(c,w)),dead:dead.filter(c=>!wildc(c,w))}}
   return best;
 }
-function throwAway(h,w){ // which card to discard from fourteen
+function throwAway(h,w,level='normal'){ // which card to discard from fourteen
   const s=solve(h,w,1);if(s.valid)return s;const pool=[...s.dead,s.out].filter(c=>c&&!wildc(c,w));if(!pool.length)return s;
   const link=c=>h.reduce((n,d)=>d===c||wildc(d,w)?n:n+(d.r===c.r&&d.s!==c.s?4:d.s===c.s&&d.r!==c.r&&Math.abs(d.r-c.r)<3?(Math.abs(d.r-c.r)===1?5:3):0),0);
-  pool.sort((a,b)=>pt(b,w)-link(b)-(pt(a,w)-link(a)));s.out=pool[pool.length>2&&Math.random()<.25?1:0];return s}
-function pack(sh){let d=[];for(let k=0;k<2;k++)d=d.concat(sh().map(c=>({...c})));d.push({j:1,r:0,s:1},{j:1,r:0,s:0});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}d.forEach((c,i)=>c.id=i);return d}
-function start(n,sh){const d=pack(sh),P=Array.from({length:n},()=>({h:d.splice(-13),out:false,turns:0,pts:0}));let k=d.length-1;while(d[k].j)k--;const jk=d.splice(k,1)[0],open=[d.pop()];return{P,d,open,jk,w:jk.r,turn:0,over:null}}
-function draw(G){if(!G.d.length){const t=G.open.pop();G.d=G.open.sort(()=>Math.random()-.5);G.open=[t]}return G.d.pop()}
+  pool.sort((a,b)=>pt(b,w)-link(b)-(pt(a,w)-link(a)));s.out=pool[pool.length>2&&Math.random()<(level==='easy'?.6:level==='hard'?0:.25)?1:0];return s}
+function mixCards(d,random=globalThis.K?.rnd){
+  for(let i=d.length-1;i>0;i--){
+    const j=random?random(i+1):Math.floor(Math.random()*(i+1))
+    ;[d[i],d[j]]=[d[j],d[i]]
+  }
+  return d
+}
+function pack(sh){let d=[];for(let k=0;k<2;k++)d=d.concat(sh().map(c=>({...c})));d.push({j:1,r:0,s:1},{j:1,r:0,s:0});mixCards(d);d.forEach((c,i)=>c.id=i);return d}
+function start(n,sh){const d=pack(sh),P=Array.from({length:n},()=>({h:[],out:false,turns:0,pts:0}));for(let r=0;r<13;r++)for(const p of P)p.h.push(d.pop());let k=d.length-1;while(d[k].j)k--;const jk=d.splice(k,1)[0],open=[d.pop()];return{P,d,open,jk,w:jk.r,turn:0,over:null}}
+function draw(G){if(!G.d.length){const t=G.open.pop();G.d=mixCards(G.open);G.open=[t]}return G.d.pop()}
 const takeable=G=>{const t=G.open[G.open.length-1];return !!t&&(!wildc(t,G.w)||G.open.length===1&&G.first!==false)};
-function botDraw(G,p){if(!takeable(G))return false;const t=G.open[G.open.length-1],a=solve(p.h,G.w).cost,b=solve([...p.h,t],G.w,1).cost;return b===0||wildc(t,G.w)||Math.random()<.65&&b<=a-Math.max(4,pt(t,G.w)*.5)}
+function botDraw(G,p,level='normal'){if(!takeable(G))return false;const t=G.open[G.open.length-1],a=solve(p.h,G.w).cost,b=solve([...p.h,t],G.w,1).cost;return b===0||wildc(t,G.w)||Math.random()<(level==='hard'?1:level==='easy'?.32:.65)&&b<=a-Math.max(4,pt(t,G.w)*.5)}
 /*END*/
 const{$,fmt,sleep,snd,rnd}=K,N='rummy',VAL=[1,10,50];
 /* One table on several devices, shared with call break. Seat 0 is always whoever holds this device; the host keeps the real seats in t.ids and turns them round for each guest. */
@@ -119,8 +142,8 @@ const nm=c=>c.j?'joker':K.R(c.r)+' of '+K.SN[c.s];
 function mk(c,o={}){const d=document.createElement('div');d.innerHTML=c?c.j?'<div class="card up"><div><div class="bk"></div><div class="fc"><div class="jf">Joker</div><i class="jk"></i></div></div></div>':K.cardHTML(c,G&&c.r===G.w):K.cardHTML();const e=d.firstChild;if(c&&o.btn){e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',nm(c));e.dataset.id=c.id}return e}
 const T={pure:'Pure sequence',seq:'Sequence',set:'Set'};
 function groups(box,s,o){box.innerHTML='';const add=(t,cs,cls)=>{const g=document.createElement('div');g.className='grp '+cls;g.innerHTML=`<span>${t}</span><div></div>`;cs.forEach(c=>{const e=mk(c,o);if(o?.btn){if(c===sel)e.classList.add('sel');if(c===fresh)e.classList.add('new')}g.lastChild.append(e)});box.append(g)};
-  const val=c=>c.r===14?14:c.r,g=s.g.map(x=>({...x,c:x.c.slice().sort((a,b)=>val(a)-val(b))}));if(s.spare.length&&g.length){const t=g.filter(x=>x.t!=='pure')[0]||g[g.length-1];t.c.push(...s.spare)}else if(s.spare.length)s.dead=[...s.dead,...s.spare];
-  g.sort((a,b)=>'puseqset'.indexOf(a.t.slice(0,2))-'puseqset'.indexOf(b.t.slice(0,2))).forEach(x=>add(T[x.t],x.c,x.t));
+  const g=s.g.map(x=>({...x,c:sortedMeld(x.c,x.t,G?.w)}));if(s.spare.length&&g.length){const t=g.filter(x=>x.t!=='pure')[0]||g[g.length-1];t.c.push(...s.spare)}else if(s.spare.length)s.dead=[...s.dead,...s.spare];
+  g.sort((a,b)=>['pure','seq','set'].indexOf(a.t)-['pure','seq','set'].indexOf(b.t)).forEach(x=>add(T[x.t],x.c,x.t));
   const d=s.dead.slice().sort((a,b)=>a.s-b.s||a.r-b.r);if(d.length)add(o?.btn?`Unmatched, ${s.points} points`:'Unmatched',d,'')}
 let now=null;const ended=()=>mt.over?'The game is over.':mt.next?`Next round in ${mt.secs()}.`:'';
 function render(){
@@ -158,14 +181,14 @@ async function round(){
     else{phase='bot';render();const a=B[i-1],first=!p.turns;let d;if(a.id)d=await want(i,'draw');else await pause(700+Math.random()*500);if(me!==run)return;
       if(!a.id){const c0=first?solve(p.h,G.w).cost:0;if(first&&c0>104+a.ai.tight*8&&Math.random()<.5||p.turns>6&&solve(p.h,G.w).cost>80&&Math.random()<.06)d='drop'}
       if(d==='drop'){p.out=true;p.pts=first?20:40;t?.say({k:'drop',i});K.say(seat(i),'Drop');note(`${a.name} drops for ${p.pts} points.`);snd.pack()}
-      else{const o=d?d==='open':botDraw(G,p),c=o?G.open.pop():draw(G);G.first=false;p.h.push(c);t?.say({k:'draw',i,o:+o,c:pub(c),hide:!o});snd.card();K.say(seat(i),o?'Takes it':'Draws');if(o)note(`${a.name} takes the ${nm(c)}.`);render();await go($(o?'#r-open':'#r-stock'),seat(i).querySelector('.av'));if(!a.id)await pause(450);if(me!==run)return;
-        let s;if(a.id){const[k,x]=await want(i,'disc');if(me!==run)return;s={out:x,valid:k==='declare'}}else s=throwAway(p.h,G.w);
+      else{const o=d?d==='open':botDraw(G,p,K.botLevel(mt?MP.opts:K.S.rm)),c=o?G.open.pop():draw(G);G.first=false;p.h.push(c);t?.say({k:'draw',i,o:+o,c:pub(c),hide:!o});snd.card();K.say(seat(i),o?'Takes it':'Draws');if(o)note(`${a.name} takes the ${nm(c)}.`);render();await go($(o?'#r-open':'#r-stock'),seat(i).querySelector('.av'));if(!a.id)await pause(450);if(me!==run)return;
+        let s;if(a.id){const[k,x]=await want(i,'disc');if(me!==run)return;s={out:x,valid:k==='declare'}}else s=throwAway(p.h,G.w,K.botLevel(mt?MP.opts:K.S.rm));
         p.h.splice(p.h.indexOf(s.out),1);if(t){G.open.push(s.out);if(!s.valid)t.say({k:'throw',i,c:pub(s.out)})}await go(seat(i).querySelector('.av'),$('#r-open'));if(me!==run)return;if(!t)G.open.push(s.out);snd.card();if(s.valid)G.over={w:i};else note(`${a.name} throws the ${nm(s.out)}.`)}}
     p.turns++;const L=G.P.map((q,k)=>k).filter(k=>!G.P[k].out);if(!G.over&&L.length===1)G.over={w:L[0],walk:1};
     if(!G.over){do G.turn=(G.turn+1)%G.P.length;while(G.P[G.turn].out);render();await pause(220)}}
   if(me!==run)return;const w=G.over.w;G.next=w;phase='wait';let pot=0;
   G.P.forEach((p,i)=>{if(i===w)return;if(!p.out)p.pts=Math.max(2,least(p.h,G.w).points);let x=p.pts*val;if(!i&&!t){x=Math.min(x,Math.max(0,K.S.chips));G.paid=x}pot+=x;if(i)B[i-1].chips-=x;else purse.v-=x});if(w)B[w-1].chips+=pot;else purse.v+=pot;G.over.pot=pot;
-  if(t)t.say({k:'end',i:w});else{const s=K.S.rm,net=w?-G.paid:pot;if(!w){s.w=(s.w||0)+1;s.big=Math.max(s.big||0,pot)}s.net=(s.net||0)+net;K.save()}
+  if(t)t.say({k:'end',i:w});else{K.daily?.beforeScore();const s=K.S.rm,net=w?-G.paid:pot;if(!w){s.w=(s.w||0)+1;s.big=Math.max(s.big||0,pot)}s.net=(s.net||0)+net;K.save()}
   if(!await result(()=>me===run))return;phase='end';render();return true;
 }
 const laid=()=>{$('#r-win').innerHTML='';if(G?.over&&!G.over.walk)groups($('#r-win'),solve(G.P[G.over.w].h,G.w),{})};
@@ -177,7 +200,7 @@ async function result(ok){const{w,pot}=G.over,net=w?-(G.paid??G.P[0].pts*val):po
 const sit=()=>{$('#r-stage').className='stage n'+B.length;$('#r-seats').innerHTML=B.map((p,i)=>K.seat(p,i+1)).join('');if(mt)K.snug('#r-seats')};
 /* shared table */
 const pub=c=>c&&{r:c.r,s:c.s,...c.j&&{j:1}},mine=c=>({id:c.id,...pub(c)});
-function relabel(G){const all=[...G.P.flatMap(p=>p.h),...G.d,...G.open,G.jk],n=all.map((_,i)=>i).sort(()=>Math.random()-.5);all.forEach((c,i)=>c.id=n[i])} // the dealt order must not show in the ids a guest gets
+function relabel(G){const all=[...G.P.flatMap(p=>p.h),...G.d,...G.open,G.jk],n=mixCards(all.map((_,i)=>i));all.forEach((c,i)=>c.id=n[i])} // the dealt order must not show in the ids a guest gets
 function view(v,rot,turn){const o=G.over,n=G.open.length;return{val,rd:mt.round,ph:phase==='deal'?'deal':mt.over?'over':o?'end':'play',jk:pub(G.jk),op:{n,c:pub(G.open[n-1])},fst:G.first!==false,tn:rot(G.turn),h:G.P[v].h.map(mine),
   P:turn(G.P.map((p,i)=>({o:p.out,p:p.out||o?p.pts:0,t:p.turns,c:i?B[i-1].chips:mt.chips}))),over:o&&o.pot!=null&&{w:rot(o.w),walk:o.walk,pot:o.pot},sh:o&&!o.walk&&o.pot!=null?turn(G.P.map(p=>p.out?null:p.h.map(pub))):null}}
 const fits=(p,i)=>v=>{const P=G.P[i];if(p==='draw')return v==='stock'||v==='drop'||v==='open'&&takeable(G)?v:null;if(v?.k==='throw'){const c=P.h.find(c=>c.id===v.c);return c?['throw',c]:null}if(v?.k==='declare'){const s=solve(P.h,G.w,1);return s.valid?['declare',s.out]:null}return null};
@@ -209,8 +232,9 @@ window.MP?.register?.(N,{min:2,max:4,options:[{key:'val',label:'Value of a point
   view(d){mt?.take(d)},act(id,d){mt?.act(id,d)},left(){mt?.beat()},back(){mt?.beat();mt?.send()},stop:closed});
 const shared=()=>{if(!mt)return;if(!G)return true;K.board(mt.over?'Final standings':'Standings',places(),`<p>Round ${mt.round}, ${fmt(val)} a point. Table chips only, your own wallet is unchanged.</p>`);return true};
 function setup(){if(shared())return;const c=K.S.rm,ch=K.S.chips,o=VAL.map(v=>[v,fmt(v)+(v===1?' chip':' chips'),`up to ${fmt(80*v)} a round`,ch<80*v]);let pick=VAL.includes(c.val)?c.val:10;if(ch<80*pick)pick=1;const mid=G&&!G.over;
-  const b=K.dlg('Rummy',`${K.wallet()}<form><fieldset><legend>Value of a point</legend>${K.opts('val',o,pick)}</fieldset><fieldset><legend>Opponents</legend>${K.opts('opp',[[1,'One'],[2,'Two'],[3,'Three']],c.opp||2)}</fieldset>${K.speeds()}<button class="cta" ${ch<80?'disabled style="opacity:.5"':''}>Sit down and play</button>${mid?`<p style="margin:12px 0 0">A new table drops this round and costs you ${G.P[0].out?G.P[0].pts:G.P[0].turns?40:20} points.</p>`:''}</form>`);K.wire(b,setup);
-  b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);if(G&&!G.over){const x=Math.min(K.S.chips,(G.P[0].out?G.P[0].pts:G.P[0].turns?40:20)*val);K.S.chips-=x;c.net=(c.net||0)-x}if(K.S.chips<80*+d.get('val')){K.save();return setup()}c.val=val=+d.get('val');c.opp=+d.get('opp');K.S.speed=d.get('speed');K.save();$('#gd').close();run=++uid;give=null;G=null;
+  const b=K.dlg('Rummy',`${K.wallet()}<form><fieldset><legend>Value of a point</legend>${K.opts('val',o,pick)}</fieldset><fieldset><legend>Opponents</legend>${K.opts('opp',[[1,'One'],[2,'Two'],[3,'Three']],c.opp||2)}</fieldset>${K.botSettings(K.S.rm)}
+${K.speeds()}<button class="cta" ${ch<80?'disabled style="opacity:.5"':''}>Sit down and play</button>${mid?`<p style="margin:12px 0 0">A new table drops this round and costs you ${G.P[0].out?G.P[0].pts:G.P[0].turns?40:20} points.</p>`:''}</form>`);K.wire(b,setup);
+  b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);if(G&&!G.over){const x=Math.min(K.S.chips,(G.P[0].out?G.P[0].pts:G.P[0].turns?40:20)*val);K.S.chips-=x;c.net=(c.net||0)-x}if(K.S.chips<80*+d.get('val')){K.save();return setup()}c.val=val=+d.get('val');c.opp=+d.get('opp');K.S.rm.level=d.get('level');K.S.speed=d.get('speed');K.save();$('#gd').close();run=++uid;give=null;G=null;
     B=K.cast(c.opp).map(x=>({...x,chips:val*(400+rnd(400))}));sit();round()}}
 K.games.rummy={title:'Rummy',setup,show(){render();if(mt?.over)final();if(!mt&&!window.MP?.on&&!B.length)setup()},reset(){if(mt){old=null;return}run=++uid;give=null;G=null;B=[];$('#r-seats').innerHTML='';$('#r-win').innerHTML='';phase='idle';render()},keys:{d:'#r-stock',o:'#r-open',t:'#r-disc',w:'#r-dec',n:'#r-next'},
   stats(){if(shared())return;const s=K.S.rm;K.dlg('Rummy stats',K.grid([['Rounds played',fmt(s.n||0)],['Rounds won',fmt(s.w||0)],['Win rate',(s.n?Math.round((s.w||0)/s.n*100):0)+'%'],['Best round',fmt(s.big||0)],['Net chips',(s.net<0?'-':'')+fmt(Math.abs(s.net||0))]])+`<h3>This round</h3><ul id="log">${log.map(t=>`<li>${t}</li>`).join('')||'<li>No round dealt yet.</li>'}</ul>`)},

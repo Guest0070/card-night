@@ -9,10 +9,17 @@ function bid(h){let x=0;const by=[0,1,2,3].map(s=>h.filter(c=>c.s===s).map(c=>c.
   sp.forEach((r,i)=>{x+=r===14?1:r===13?.95:r===12?(sp.length>2?.8:.5):r===11?(sp.length>3?.6:.3):0});const low=sp.filter(r=>r<11).length;x+=Math.max(0,sp.length-4)*.75;
   for(let s=1;s<4;s++){const a=by[s],n=a.length;if(a.includes(14))x+=n>6?.6:.92;if(a.includes(13))x+=n===1?.25:n>5?.4:.68;if(a.includes(12)&&n>2&&n<5)x+=.22;if(n===0)x+=Math.min(2,low)*.7;else if(n===1)x+=Math.min(1.500,low)*.45;else if(n===2&&low)x+=.15}
   return Math.max(1,Math.min(8,Math.round(x+.12)))}
-function choose(h,T,gone,need){ // gone: every card already played, need: tricks still wanted
-  const o=legal(h,T);if(o.length===1)return o[0];const asc=a=>a.slice().sort((x,y)=>(x.s===0)-(y.s===0)||x.r-y.r),out=new Set([...gone,...T.map(t=>t.c),...h].map(c=>c.r*4+c.s));
+function choose(h,T,gone,need,level='normal'){ // gone: every card already played, need: tricks still wanted
+  const o=legal(h,T);if(o.length===1)return o[0];
+  if(level==='easy'&&Math.random()<.5)return o[Math.floor(Math.random()*o.length)]
+  const asc=a=>a.slice().sort((x,y)=>(x.s===0)-(y.s===0)||x.r-y.r),out=new Set([...gone,...T.map(t=>t.c),...h].map(c=>c.r*4+c.s));
   const boss=c=>{for(let r=c.r+1;r<15;r++)if(!out.has(r*4+c.s))return false;return true};
-  if(!T.length){const side=o.filter(c=>c.s);const b=side.filter(boss).sort((x,y)=>h.filter(c=>c.s===x.s).length-h.filter(c=>c.s===y.s).length);if(need>0&&b.length)return b[0];
+  if(!T.length){
+    if(level==='hard'&&need>0){
+      const trumps=o.filter(c=>c.s===0).sort((a,b)=>b.r-a.r)
+      if(trumps.length>=3&&boss(trumps[0])&&gone.filter(c=>!c.s).length+trumps.length<13)return trumps[0]
+    }
+    const side=o.filter(c=>c.s);const b=side.filter(boss).sort((x,y)=>h.filter(c=>c.s===x.s).length-h.filter(c=>c.s===y.s).length);if(need>0&&b.length)return b[0];
     const sp=o.filter(c=>c.s===0);if(need>0&&sp.length>3&&boss(sp.sort((x,y)=>y.r-x.r)[0]))return sp[0];
     const len=s=>h.filter(c=>c.s===s).length;return(side.length?side:o).slice().sort((x,y)=>(boss(x)?20:0)-(boss(y)?20:0)||(x.r>11?6:0)-(y.r>11?6:0)||len(x.s)-len(y.s)||x.r-y.r)[0]}
   const b=top(T).c,L=T[0].c.s,win=asc(o.filter(c=>beats(c,b,L)));
@@ -62,17 +69,20 @@ async function taken(w){const t=mt;if(!K.still){const a=(w?seat(w).querySelector
 const swept=w=>{$('#c-trick').innerHTML='';K.tone(w?420:880,.1);const z=w?seat(w).querySelector('.av'):$('#c-me');FX.ring(z,90);if(!w){FX.burst(z,16);if(M.won[0]===M.bids[0]){FX.stars(z,12,80);FX.floaty(z,'Bid made!')}}};
 const scored=x=>{note(x>0?`You bid ${M.bids[0]} and took ${M.won[0]}. ${one(x)} points.`:`You bid ${M.bids[0]} but took ${M.won[0]}. ${one(x)} points.`);x>0?(snd.win(),FX.petals(40)):(snd.pack(),FX.shake($('#c-me')))};
 async function round(me){
-  const tb=mt;M.round++;M.dealer=(M.dealer+1)%4;const d=K.shuffle();M.h=[0,1,2,3].map(()=>d.splice(-13).sort((a,b)=>[0,1,2,3].indexOf(a.s)-[0,1,2,3].indexOf(b.s)||b.r-a.r));M.bids=[0,0,0,0];M.won=[0,0,0,0];M.gone=[];M.T=[];M.turn=(M.dealer+1)%4;phase='busy';
+  const tb=mt;M.round++;M.dealer=(M.dealer+1)%4;const d=K.shuffle();M.h=[[],[],[],[]];
+  for(let j=1;j<=52;j++)M.h[(M.dealer+j)%4].push(d.pop())
+  for(const hand of M.h)hand.sort((a,b)=>a.s-b.s||b.r-a.r)
+  M.bids=[0,0,0,0];M.won=[0,0,0,0];M.gone=[];M.T=[];M.turn=(M.dealer+1)%4;phase='busy';
   tb?.say({k:'deal'});dealt();await pause(1300);
   for(let k=0;k<4;k++){if(me!==run)return;const i=(M.dealer+1+k)%4;M.turn=i;render();if(i){if(B[i-1].id){const v=await want(i,'bid');if(me!==run)return;M.bids[i]=v}else{await pause(600);if(me!==run)return;M.bids[i]=bid(M.h[i])}K.say(seat(i),'Bid '+M.bids[i])}else{const v=await ask('bid');if(me!==run)return;M.bids[0]=v}tb?.say({k:'bid',i});bade(i)}
   await pause(500);let L=(M.dealer+1)%4;
-  for(let t=0;t<13;t++){M.T=[];for(let k=0;k<4;k++){const i=(L+k)%4;M.turn=i;let c;if(i){phase='busy';render();if(B[i-1].id&&t<12)c=await want(i,'play');else{await pause(480+Math.random()*350);if(me!==run)return;c=t===12?M.h[i][0]:choose(M.h[i],M.T,M.gone,M.bids[i]-M.won[i])}}else c=t===12?M.h[0][0]:await ask('play');if(me!==run)return;
+  for(let t=0;t<13;t++){M.T=[];for(let k=0;k<4;k++){const i=(L+k)%4;M.turn=i;let c;if(i){phase='busy';render();if(B[i-1].id&&t<12)c=await want(i,'play');else{await pause(480+Math.random()*350);if(me!==run)return;c=t===12?M.h[i][0]:choose(M.h[i],M.T,M.gone,M.bids[i]-M.won[i],K.botLevel(mt?MP.opts:K.S.cb))}}else c=t===12?M.h[0][0]:await ask('play');if(me!==run)return;
       M.h[i].splice(M.h[i].indexOf(c),1);M.T.push({p:i,c});tb?.say({k:'card',i});snd.card();lay(i,c);render()}
     phase='busy';const w=top(M.T).p;M.gone.push(...M.T.map(x=>x.c));M.turn=-1;await pause(750);if(me!==run)return;M.won[w]++;if(tb){M.T=[];tb.say({k:'trick',i:w})}note(`${name(w)} ${w?'takes':'take'} the trick.`);
     await taken(w);if(me!==run)return;swept(w);L=w;render()}
   const r=M.bids.map((b,i)=>pts(b,M.won[i]));M.rows.push(r.map((p,i)=>[M.bids[i],M.won[i],p]));r.forEach((p,i)=>M.tot[i]+=p);tb?.say({k:'end'});scored(r[0]);
   if(M.round<5||tb){phase='round';render();return true}
-  const rank=[0,1,2,3].sort((a,b)=>M.tot[b]-M.tot[a]),place=M.tot.filter(x=>x>M.tot[0]).length,same=M.tot.filter(x=>x===M.tot[0]).length,prize=[2.5,1.5,0,0],got=Math.floor(prize.slice(place,place+same).reduce((a,b)=>a+b,0)*M.fee/same);K.S.chips+=got;M.over=1;const s=K.S.cb;s.n=(s.n||0)+1;if(!place)s.w=(s.w||0)+1;s.best=Math.max(s.best??-999,M.tot[0]);s.net=(s.net||0)+got-M.fee;K.save();phase='end';
+  const rank=[0,1,2,3].sort((a,b)=>M.tot[b]-M.tot[a]),place=M.tot.filter(x=>x>M.tot[0]).length,same=M.tot.filter(x=>x===M.tot[0]).length,prize=[2.5,1.5,0,0],got=Math.floor(prize.slice(place,place+same).reduce((a,b)=>a+b,0)*M.fee/same);K.daily?.beforeScore();K.S.chips+=got;M.over=1;const s=K.S.cb;s.n=(s.n||0)+1;if(!place)s.w=(s.w||0)+1;s.best=Math.max(s.best??-999,M.tot[0]);s.net=(s.net||0)+got-M.fee;K.save();phase='end';
   note(`${rank[0]?name(rank[0])+' wins':'You win'} the game with ${one(M.tot[rank[0]])}. You finish ${['first','second','third','fourth'][place]}.`);render();if(got>M.fee)FX.win(got-M.fee,M.fee/(place?1:6),$('#c-me'));else snd.lose();K.over(N,got>M.fee);await pause(1500);if(me===run&&K.view===N&&!$('#gd').open)sheet();
 }
 /* shared table */
@@ -102,8 +112,9 @@ const tally=()=>`<table class="sheet"><tr><th></th>${[0,1,2,3].map(i=>`<th>${K.e
 function sheet(){if(!M)return;K.dlg(M.over?'Final score':'Score sheet',tally())}
 K.stake(()=>{const m=mt?old?.M:M;return m&&!m.over&&m.fee||0});
 function begin(fee){const me=run=++uid;give=null;K.S.chips-=fee;B=K.cast(3);sit();M={fee,round:0,dealer:rnd(4),tot:[0,0,0,0],rows:[]};K.save();round(me)}
-function setup(){if(mt)return sheet();const s=K.S.cb,ch=K.S.chips;let f=FEE.includes(s.fee)?s.fee:500;if(ch<f)f=100;const mid=M&&!M.over,b=K.dlg('Call break',`${K.wallet()}<form><fieldset><legend>Entry for the game</legend>${K.opts('fee',FEE.map(x=>[x,fmt(x),`first place pays ${fmt(x*2.5)}`,ch<x]),f)}</fieldset>${K.speeds()}<button class="cta" ${ch<100?'disabled style="opacity:.5"':''}>Sit down and play</button>${mid?'<p style="margin:12px 0 0">A new game gives up the one you are in, with its entry.</p>':''}</form>`);K.wire(b,setup);
-  b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);s.fee=+d.get('fee');K.S.speed=d.get('speed');$('#gd').close();if(mid)s.net=(s.net||0)-M.fee;begin(s.fee)}}
+function setup(){if(mt)return sheet();const s=K.S.cb,ch=K.S.chips;let f=FEE.includes(s.fee)?s.fee:500;if(ch<f)f=100;const mid=M&&!M.over,b=K.dlg('Call break',`${K.wallet()}<form><fieldset><legend>Entry for the game</legend>${K.opts('fee',FEE.map(x=>[x,fmt(x),`first place pays ${fmt(x*2.5)}`,ch<x]),f)}</fieldset>${K.botSettings(K.S.cb)}
+${K.speeds()}<button class="cta" ${ch<100?'disabled style="opacity:.5"':''}>Sit down and play</button>${mid?'<p style="margin:12px 0 0">A new game gives up the one you are in, with its entry.</p>':''}</form>`);K.wire(b,setup);
+  b.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);s.fee=+d.get('fee');K.S.cb.level=d.get('level');K.S.speed=d.get('speed');$('#gd').close();if(mid)s.net=(s.net||0)-M.fee;begin(s.fee)}}
 $('#c-next').onclick=()=>{if(mt)M.over?MP.over():mt.skip();else if(phase==='round')round(run);else setup()};$('#c-stop').onclick=()=>{if(mt?.host&&phase==='round'){mt.stop=1;mt.skip()}};$('#c-score').onclick=sheet;
 K.games.callbreak={title:'Call break',setup,show(){render();if(mt&&M?.over)final();if(!mt&&!window.MP?.on&&!M)setup()},reset(){if(mt){old=null;return}run=++uid;give=null;M=null;B=[];phase='idle';$('#c-seats').innerHTML='';$('#c-trick').innerHTML='';note('');render()},keys:{n:'#c-next'},
   stats(){const s=K.S.cb;K.dlg('Call break stats',K.grid([['Games finished',fmt(s.n||0)],['Games won',fmt(s.w||0)],['Win rate',(s.n?Math.round((s.w||0)/s.n*100):0)+'%'],['Best total',s.best!=null?one(s.best):'None yet'],['Net chips',(s.net<0?'-':'')+fmt(Math.abs(s.net||0))]]))},

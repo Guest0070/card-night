@@ -23,6 +23,7 @@ const THEMES={
  mumbai:T('Mumbai nights',1,'#1d2450','#4a5aa8','#7a1f4d','#5fd0ff','#ffd166','city','rain',['#9fc3ff'],'#2a2338'),
  himalaya:T('Himalaya',1,'#2a5076','#6fa3cf','#26547c','#ffffff','#9fd3ff','peaks','snow',['#ffffff'],'#3d3a44'),
  kerala:T('Kerala backwaters',1,'#0f5440','#3a9c6f','#8a5a12','#9be15d','#ffe08a','palms','leaf',['#9be15d','#d8e86b','#4fb54a']),
+ midnight:T('Midnight',1,'#10121d','#3a3f6a','#262c5c','#ffc343','#9a86ff','arch','star',['#ffc343','#9a86ff','#fff'],'#2b2d4a'),
  diwali:T('Diwali night',1,'#3a1650','#7c3a9c','#b3350f','#ffb52e','#ff5d73','arch','star',['#ffe08a','#ffb52e','#fff'],'#5b2413',0),
  holi:T('Holi',1,'#5b2b80','#a35bd1','#0d7f6a','#ff4fa0','#35c8ff','arch','dot',['#ff4fa0','#35c8ff','#ffc93c','#4fd36b','#ff7a2f'],'#3d1e55'),
  desert:T('Rajasthan dunes',1,'#7c4718','#d98f3f','#9c1f3c','#ff7a2f','#ffe08a','dunes','star',['#fff3c9','#ffe08a'],'#4a2410'),

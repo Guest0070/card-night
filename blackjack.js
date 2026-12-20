@@ -3,7 +3,7 @@
 const val=c=>c.r===14?11:Math.min(10,c.r);
 function sum(cs){let t=0,a=0;for(const c of cs){t+=val(c);if(c.r===14)a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
 const isBJ=cs=>cs.length===2&&sum(cs).t===21;
-const newShoe=sh=>{let d=[];for(let k=0;k<6;k++)d=d.concat(sh());for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
+const newShoe=sh=>{let d=[];for(let k=0;k<6;k++)d=d.concat(sh());for(let i=d.length-1;i>0;i--){const j=globalThis.K?.rnd?.(i+1)??Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
 function moves(g,chips){const h=g.H[g.i];if(!h)return{};const two=h.c.length===2;
   return{hit:true,stand:true,dbl:two&&chips>=h.bet,split:two&&val(h.c[0])===val(h.c[1])&&chips>=h.bet&&g.H.length<4&&!h.ace}}
 function book(h,up,m){ // basic strategy: six decks, dealer stands on 17
@@ -104,7 +104,7 @@ async function dealer(){
   return settle();
 }
 async function settle(){
-  g.open=true;render();await pause(500);const s=S().bj;let got=0,staked=g.ins;
+  g.open=true;render();await pause(500);K.daily?.beforeScore();const s=S().bj;let got=0,staked=g.ins;
   for(const h of g.H){const r=pays(h,g.D,h.nat);h.got=r;got+=r;staked+=h.bet;const t=sum(h.c).t;h.res=r>h.bet?'Win':r===h.bet?'Push':'Lose';s.h=(s.h||0)+1;if(r>h.bet)s.w=(s.w||0)+1;if(r===h.bet)s.p=(s.p||0)+1;if(h.nat&&isBJ(h.c))s.b=(s.b||0)+1}
   if(g.ins&&isBJ(g.D))got+=g.ins*3;
   S().chips+=got;g.paid=true;s.net=(s.net||0)+got-staked;s.big=Math.max(s.big||0,got-staked);K.save();

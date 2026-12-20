@@ -6,5 +6,9 @@
 - Never parse a date key without checking for NaN, and expect the clock to jump both ways.
 - Anything new in a table's `footer` must also fit the sideways phone layout (222 px wide at 740x360).
 - Poker bots are loose on purpose. Do not tighten them.
+- The Android app can't download files, so an exported save is shown as text there (`inApp` in `saves.js`). Only `teenpatti-v1` is copied to the app's own storage; save slots live in the WebView.
+- A new CSS function in a custom property breaks silently in an old WebView. Put it inside `@supports`.
+- Drawings in `art.js` repeat attributes, which is fine in HTML. Serialise them before using one as an image.
+- Lobby animations must stay few: 46 at once halved the frame rate on a slow phone.
 
 Tests: `node --test tests/*.test.js`, `python3 tests/page_test.py`, and in `card-night-android`: `npm test` and `cargo test` (in `src-tauri`).

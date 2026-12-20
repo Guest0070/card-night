@@ -8,9 +8,9 @@ const TASKS=Object.fromEntries(POOL.flat().map(t=>[t[0],t])),PAY=2000,ALLP=5000;
 const at=k=>{const[y,m,d]=String(k||'').split('-').map(Number);return y&&m&&d?new Date(y,m-1,d,12).getTime():0},days=(a,b)=>Math.round((at(a)-at(b))/864e5); // whole days from b to a
 const fine=d=>Array.isArray(d.t)&&d.t.length===3&&d.t.every((x,i)=>POOL[i].some(p=>p[0]===x))&&Array.isArray(d.base)&&d.base.length===3&&d.base.every(Number.isFinite)&&Array.isArray(d.got)&&d.got.length===3;
 function late(S){const d=S.day;d.paid=0;if(!d.k||!fine(d))return; // goals finished on an earlier day but not collected are paid now
-  const old=d.got.filter(Boolean).length;d.t.forEach((x,i)=>{if(!d.got[i]&&TASKS[x][3](S)-d.base[i]>=TASKS[x][2]){d.got[i]=true;d.paid+=PAY}});if(d.paid&&d.got.every(Boolean)&&!d.all)d.paid+=ALLP;
+  const old=d.got.filter(Boolean).length;d.t.forEach((x,i)=>{if(!d.got[i]&&TASKS[x][3](S)-d.base[i]>=TASKS[x][2]){d.got[i]=true;d.paid+=PAY}});if(d.got.every(Boolean)&&!d.all)d.paid+=ALLP;
   if(d.paid){S.chips+=d.paid;if(!old&&d.last!==d.k){d.st=days(d.k,d.last)===1?(d.st||0)+1:1;d.last=d.k;d.best=Math.max(d.best||0,d.st)}}}
-function day(){const S=K.S,k=key(),ahead=days(S.day.k,k);if(S.day.k!==k&&!(ahead>0&&ahead<3&&fine(S.day))||!fine(S.day)){late(S);let h=0;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const r=()=>(h=Math.imul(h^h>>>15,2246822507)>>>0,h/2**32),t=POOL.map(p=>p[r()*p.length|0][0]);S.day={...S.day,k,t,base:t.map(x=>TASKS[x][3](S)),got:[false,false,false],all:false};K.save()}return S.day}
+function day(persist=true){const S=K.S,k=key(),ahead=days(S.day.k,k);if(S.day.k!==k&&!(ahead>0&&ahead<3&&fine(S.day))||!fine(S.day)){late(S);let h=0;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const r=()=>(h=Math.imul(h^h>>>15,2246822507)>>>0,h/2**32),t=POOL.map(p=>p[r()*p.length|0][0]);S.day={...S.day,k,t,base:t.map(x=>TASKS[x][3](S)),got:[false,false,false],all:false};if(persist)K.save()}return S.day}
 const prog=i=>{const d=day(),t=TASKS[d.t[i]],v=t[3](K.S);if(v<d.base[i])d.base[i]=0;return Math.min(t[2],v-d.base[i])};
 const streak=()=>{const d=K.S.day,n=days(key(),d.last);return d.last&&n<2&&n>-3?d.st||0:0}; // a clock set back, or a flight west, doesn't end a streak
 const V=K.mount('daily',`<main class="dy"><div class="cal" aria-hidden="true"><i></i><i></i><i></i><span></span><b></b></div><div id="y-l"></div></main><footer><p class="status" id="y-s" role="status"></p></footer>`,`
@@ -32,6 +32,17 @@ $('#w-go').onclick=async()=>{if(busy||!can())return;day();busy=true;let r=Math.r
   const a0=ang,off=(Math.random()-.5)*sg*.7;ang=Math.ceil(a0/360)*360+360*6-i*sg+off;const g=W.querySelector('.spin'),T=K.still?0:5200;g.style.transform=`rotate(${ang}deg)`;if(T){g.animate([{transform:`rotate(${a0}deg)`},{transform:`rotate(${ang}deg)`}],{duration:T,easing:'cubic-bezier(.12,.6,.12,1)'});let t=0,k=0;while(t<T*.94){setTimeout(()=>K.view==='wheel'&&tone(700+k*6,.03,0,'square',.03),t);t+=40+k*k*.55;k++}}
   await sleep(T+200);await K.active('wheel');busy=false;wm(`${fmt(p)} chips!`,'Added to your wallet.');snd.win();FX.win(p,p>=5000?p/30:p>=2000?p/8:p/3,W.querySelector('.wbig'));wr()};
 K.games.wheel={title:'Daily wheel',keys:{n:'#w-go'},show(){if(!busy)wm(can()?'One free spin today':'Already spun today',can()?'Every slice pays.':'A new spin arrives at midnight.');wr()},setup(){K.dlg('Daily wheel','<p>There is nothing to set up here. You get one free spin every day.</p>')},stats(){K.dlg('Daily wheel',K.grid([['Today',can()?'Not spun yet':'Spun'],['Your chips',fmt(K.S.chips)]]))},rules(){K.dlg('Daily wheel',`<ul><li>One free spin a day. Every slice pays play chips, from ${fmt(500)} to ${fmt(10000)}.</li><li>The slices are not equally likely. The biggest prize comes up about 1 time in 50.</li></ul>`)}};
-let shown=key();setInterval(()=>{if(document.hidden||shown===key())return;shown=key();if(K.view==='daily')draw();else if(K.view==='wheel')K.games.wheel.show()},1000); // midnight while the page is open
-K.daily={TASKS,can,left:()=>{const d=day();return d.got.filter(x=>!x).length},day};
+let shown=key()
+function tick(){
+  if(document.hidden||K.displaced||!K.booted)return
+  if(K.view==='pairs')K.games.pairs?.rollover()
+  if(shown===key())return
+  shown=key()
+  if(K.view==='home')K.show('home')
+  else if(K.view==='daily')draw()
+  else if(K.view==='wheel')K.games.wheel.show()
+}
+document.addEventListener('visibilitychange',tick)
+setInterval(tick,1000); // midnight while the page is open
+K.daily={TASKS,beforeScore(){if(K.S.day.k!==key())day(false)},can,left:()=>{const d=day();return d.got.filter(x=>!x).length},day};
 }

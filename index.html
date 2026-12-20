@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Yatra+One&display=swap">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Card night</title>
-<meta name="claude:search" content="Twenty four single player card, table, arcade and puzzle games with shared play chips: Teen Patti (3 Patti) in fourteen variations, Texas Hold'em, Indian rummy, call break, blackjack, baccarat, Andar Bahar, Dragon Tiger, roulette, 7 up 7 down, video poker, three card poker, hi-lo, Klondike, spider, FreeCell, pyramid, TriPeaks, bubble shooter, match three, sudoku, falling blocks, gem merge and 3D mahjong, plus daily goals. It looks like a Diwali night with peacock blue walls, marigold garlands and bright tables.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Yatra+One&display=swap">
+<meta name="claude:search" content="Thirty single player card, table, arcade and puzzle games with shared play chips: Teen Patti (3 Patti) in fourteen variations, Texas Hold'em, Indian rummy, call break, blackjack, baccarat, Andar Bahar, Dragon Tiger, roulette, 7 up 7 down, video poker, three card poker, hi-lo, Klondike, spider, FreeCell, pyramid, TriPeaks, bubble shooter, match three, sudoku, falling blocks, gem merge and 3D mahjong, plus daily goals. It looks like a Diwali night with peacock blue walls, marigold garlands and bright tables.">
+
 <style>
 :root{color-scheme:light;--wall:#0b5560;--wall2:#0f6b75;--deep:#073c46;--rani:#b8155a;--rani2:#8d0c43;--gold:#ffb52e;--pale:#fff1f5;--ink:#3b0a20;--red:#c4122f;--r1:#083f4a;--r2:#16808a;--g1:#ff8a1f;--g2:#ffc93c;--g3:#a84400;--show:'Yatra One',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
@@ -29,6 +30,27 @@ dialog[open]::backdrop{animation:fade .3s}@keyframes fade{from{opacity:0}}
 @keyframes bout{to{transform:translate(-50%,-90%) scale(1.25);opacity:0}}
 .floaty{position:absolute;z-index:65;pointer-events:none;font:800 24px/1 Mukta,sans-serif;color:#ffe08a;-webkit-text-stroke:5px #3b0a20;paint-order:stroke fill;white-space:nowrap}.floaty.bad{color:#fff}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+</style><style>
+#hand-rule{display:none}
+@media(max-width:1024px),(max-height:540px){
+  header.with-rule ~ #ftoasts{grid-row:2}
+  header.with-rule button:not(#hand-rule) span{display:none}
+  header.with-rule button:not(#hand-rule){width:42px;padding:0;justify-content:center;flex:none}
+  header.with-rule #hd,#v-teen-patti .mode{display:none}
+  header.with-rule #hand-rule{display:flex;flex:1;gap:1px;flex-direction:column;align-items:center;justify-content:center;
+    padding:3px 7px!important;min-height:44px;background:#fff0c7;color:#382442;border:1px solid #f7bd54;
+    white-space:normal;font:700 15px/1.18 Mukta,system-ui,sans-serif}
+  #hand-rule b{font-size:17px;font-weight:900}
+  #hand-rule b::after{content:" ⓘ";font:15px system-ui}
+  header.with-rule #hand-rule span{display:block}
+}
+@media(max-width:559px){
+  header.with-rule{flex-wrap:wrap;padding:5px 8px;gap:4px}
+  header.with-rule #hd{display:flex}
+  header.with-rule #tableinfo{display:none}
+  header.with-rule #hand-rule{order:10;flex:1 0 100%;flex-direction:row;gap:8px;flex-wrap:wrap;row-gap:1px;width:100%}
+  header.with-rule button:not(#hand-rule){width:38px}
+}
 </style></head><body>
 
 <style>
@@ -67,7 +89,7 @@ header button{display:flex;align-items:center;gap:7px;transition:background .2s,
 </style>
 <div id="app">
 <div id="scene" aria-hidden="true"><div id="room"></div></div>
-<header><button id="m-home" aria-label="All games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>All games</span></button><div id="hd"><h1>Card night</h1><span id="tableinfo"></span></div><button id="m-sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span>Sound on</span></button><button id="m-rules" aria-label="Rules"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1"/><circle cx="12" cy="12" r="10"/></svg><span>Rules</span></button><button id="m-stats" aria-label="Stats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Stats</span></button><button id="m-lobby" aria-label="Setup"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span>Setup</span></button></header>
+<header><button id="m-home" aria-label="All games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>All games</span></button><div id="hd"><h1>Card night</h1><span id="tableinfo"></span></div><button id="hand-rule" hidden aria-live="polite" aria-atomic="true" aria-haspopup="dialog"><b></b><span></span></button><button id="m-sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wv" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span>Sound on</span></button><button id="m-rules" aria-label="Rules"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1"/><circle cx="12" cy="12" r="10"/></svg><span>Rules</span></button><button id="m-stats" aria-label="Stats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Stats</span></button><button id="m-lobby" aria-label="Setup"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span>Setup</span></button></header>
 
 <style>
 .stage{position:relative;container-type:size;max-width:1240px;width:100%;margin:auto;height:100%}
@@ -228,6 +250,7 @@ fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:800;padding:0 0 7
 <fieldset><legend>Variation</legend><div class="opts" id="o-variant"></div></fieldset>
 <fieldset><legend>Boot (ante per hand)</legend><div class="opts" id="o-boot"></div></fieldset>
 <fieldset><legend>Opponents</legend><div class="opts" id="o-opp"></div></fieldset>
+<fieldset><legend>Bot difficulty</legend><div class="opts" id="o-level"></div></fieldset>
 <fieldset><legend>Speed</legend><div class="opts" id="o-speed"></div></fieldset>
 <label class="chk"><input type="checkbox" id="o-hint"> Show how strong my hand is after I look</label>
 <button class="cta" id="l-go">Sit down and play</button>
@@ -319,7 +342,23 @@ const handName=(c,v)=>v==='n999'?String(raw(c,v)).padStart(3,'0'):NAMES[raw(c,v)
 const TAB={};
 function table(v){
   if(!TAB[v]){const a=[],n=HANDN[kind(v)]||3;
-    if(n===3)for(let i=0;i<52;i++)for(let j=i+1;j<52;j++)for(let k=j+1;k<52;k++)a.push(score([DECK[i],DECK[j],DECK[k]],v));
+    if(v==='lowjoker'||v==='highjoker'){
+      // Equal ranks have 4 or 24 suit combinations. With three distinct ranks
+      // only the two non-joker suits matter: 16 matching and 48 different.
+      const add=(x,y,z,count)=>{
+        const value=score([x,y,z],v)
+        for(let t=0;t<count;t++)a.push(value)
+      }
+      for(let x=2;x<=14;x++)for(let y=x;y<=14;y++)for(let z=y;z<=14;z++){
+        const l={r:x,s:0},m={r:y,s:1},h={r:z,s:2}
+        if(x===y||y===z)add(l,m,h,x===z?4:24)
+        else{
+          add(l,m,h,48)
+          add(l,{r:y,s:v==='lowjoker'?2:0},h,16)
+        }
+      }
+    }
+    else if(n===3)for(let i=0;i<52;i++)for(let j=i+1;j<52;j++)for(let k=j+1;k<52;k++)a.push(score([DECK[i],DECK[j],DECK[k]],v));
     else if(n===2){const[r,s]=v.split(':')[1].split('-').map(Number),d=DECK.filter(c=>c.r!==r||c.s!==s);for(let i=0;i<51;i++)for(let j=i+1;j<51;j++)a.push(score([d[i],d[j]],v))}
     else{const d=DECK.slice();for(let t=0;t<12000;t++){for(let i=0;i<n;i++){const j=i+Math.floor(Math.random()*(52-i));[d[i],d[j]]=[d[j],d[i]]}a.push(score(d.slice(0,n),v))}}
     TAB[v]=Float64Array.from(a).sort()}
@@ -333,7 +372,12 @@ function newHand(P,dealer,boot,v){
   const d=shuffle(),n=P.length;if(v==='mix'){const k=Object.keys(VAR).filter(k=>k!=='fourx'||P.every(p=>p.out||p.chips>=boot*4));v=k[rnd(k.length)]}
   const ante=boot*(v==='fourx'?4:1),hn=HANDN[v]||3;let open=null;
   if(v==='joker'||v==='community'){open=d.pop();v+=':'+open.r+(v==='community'?'-'+open.s:'')}
-  for(const p of P){Object.assign(p,{cards:p.out?null:d.splice(-hn),seen:false,packed:!!p.out,blinds:0,bets:0,rs:0,bluff:null,shown:false,put:p.out?0:ante});p.chips-=p.put}
+  for(const p of P){Object.assign(p,{cards:p.out?null:[],seen:false,packed:!!p.out,blinds:0,bets:0,rs:0,bluff:null,shown:false,put:p.out?0:ante});p.chips-=p.put}
+  for(let round=0;round<hn;round++)for(let j=1;j<=n;j++){
+    const p=P[(dealer+j)%n]
+    if(!p.out)p.cards.push(d.pop())
+  }
+  for(const p of P)if(p.cards)p.cards.sort((a,b)=>b.r-a.r||a.s-b.s)
   let turn=dealer;do turn=(turn+1)%n;while(P[turn].out); // p.out: sits this hand out (shared tables only)
   return{P,dealer,boot,v,open,ante,S:boot,pot:P.reduce((a,p)=>a+p.put,0),turn,over:null,side:null};
 }
@@ -381,7 +425,8 @@ function answer(G,yes){
 // Uses only the player's own cards and what everyone at the table can see.
 const sig=x=>1/(1+Math.exp(-x));
 function ai(G,i){
-  const p=G.P[i],a=p.ai,l=legal(G,i),r=Math.random,heat=G.S/G.boot,h=Math.log2(heat),mood=p.mood||0;p.hard=r()*.35;
+  const p=G.P[i],a=G.level==='easy'?{...p.ai,look:.03,stay:.06,agg:p.ai.agg*.55,bluff:.03}:
+    G.level==='hard'?{...p.ai,look:.55,stay:.22,agg:Math.min(.9,p.ai.agg+.18),bluff:.13}:p.ai,l=legal(G,i),r=Math.random,heat=G.S/G.boot,h=Math.log2(heat),mood=p.mood||0;p.hard=r()*.35;
   if(G.v==='blind'){
     if(!l.ok)return'allin';if(l.show&&r()<.12+.1*p.blinds)return'show';
     if(l.n>2&&r()<.012*heat*a.tight)return'pack';return l.raise&&heat<8&&r()<a.agg*.45?'raise':'bet';
@@ -480,14 +525,25 @@ document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.susp
 
 /* saved profile */
 const KEY='teenpatti-v1',FRESH=()=>({chips:20000,bought:20000,pk:{},bj:{},so:{},hg:{},rm:{},cb:{},ar:{},day:{},rd:{},hands:0,won:0,big:0,best:null,bestP:0,sound:true,hint:true,variant:'classic',boot:100,opp:4,speed:'normal',play:0});
+let tabOwner
+function displaced(){
+  if(moved)return true
+  if(!tabOwner)return false
+  try{const owner=localStorage.getItem(KEY+'-tab');return !!owner&&owner!==tabOwner}catch{return false}
+}
 let S=FRESH(),moved=false; // moved: the game was opened in a newer tab, which now owns the saved profile
 const stakes=[],stamp=()=>S.play=stakes.reduce((a,f)=>a+(f()||0),0); // S.play: chips lying in a solo round right now. start() gives them back if the page closed mid round
-const save=()=>{if(moved)return;stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const save=()=>{if(displaced())return;stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const own=(o,k)=>Object.hasOwn(o,k),num=(v,d,lo=0,hi=1e15)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
 function mend(o){ // an old, odd or damaged save: keep every part that makes sense, replace only what doesn't
   const f=FRESH();if(!o||typeof o!=='object'||Array.isArray(o))return f;const s={...f,...o};
   for(const k of['pk','bj','so','hg','rm','cb','ar','day','rd'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};
-  for(const k of['pk','bj','rm','cb','rd'])for(const q in s[k])if(typeof s[k][q]==='string'||s[k][q]===null)delete s[k][q];
+  for(const k of['pk','bj','rm','cb','rd'])for(const q in s[k]){
+    const v=s[k][q]
+    if(q==='level'&&['pk','rm','cb'].includes(k)&&['easy','normal','hard'].includes(v))continue
+    if(q==='style'&&k==='pk'&&['classic','social','sticky'].includes(v))continue
+    if(typeof v==='string'||v===null)delete s[k][q]
+  }
   for(const k of['so','hg','ar'])for(const q in s[k]){const v=s[k][q];if(!v||typeof v!=='object'||Array.isArray(v)){if(typeof v!=='number')delete s[k][q];continue}for(const z in v)if(z!=='lv'&&z!=='now'&&(typeof v[z]==='string'||v[z]===null))delete v[z]}
   s.chips=Math.floor(num(o.chips,f.chips));s.bought=num(o.bought,s.chips);for(const k of['hands','won','big','bestP','play'])s[k]=num(o[k],0);
   s.opp=[2,3,4].includes(o.opp)?o.opp:4;s.boot=[10,100,1000].includes(o.boot)?o.boot:100;if(!own(SP,s.speed))s.speed='normal';if(!own(VAR,s.variant)&&s.variant!=='mix')s.variant='classic';
@@ -523,7 +579,22 @@ function piles(){
   if(!G)return'';const u=Math.min(24,Math.ceil(G.pot/G.boot/2)),c=['#ffb52e','#0f6b75','#7a2e8e','#ff7a2f'];
   return c.map((x,k)=>{const n=Math.min(6,Math.ceil((u-k)/4));return n>0?`<span class="pile">${`<i style="background:${x}"></i>`.repeat(n)}</span>`:''}).join('');
 }
+function showHandRule(){
+  const bar=$('#hand-rule'),key=G&&kind(G.v),rule=VAR[key]
+  $('header').classList.toggle('with-rule',!!rule)
+  bar.hidden=!rule
+  if(!rule)return
+  const brief=key==='joker'&&G.open?'Every '+R(G.open.r)+' is wild':rule[1]
+  const id=G.v+'|'+brief+'|'+G.boot
+  if(bar.dataset.hand===id)return
+  bar.dataset.hand=id
+  bar.firstChild.textContent=rule[0]
+  bar.lastChild.textContent=brief
+  bar.setAttribute('aria-label',rule[0]+'. '+brief+'. Show full rule')
+  bar.onclick=()=>K.dlg(rule[0],'<p><b>'+brief+'</b></p><p>'+rule[2]+'</p><p>Boot · '+fmt(G.boot)+' chips</p>')
+}
 function render(){
+  if(K.view==='teen-patti')showHandRule()
   {const v=VAR[G?kind(G.v):''],m=$('#mode');m.hidden=!v;if(v){m.firstChild.textContent=v[0];m.lastChild.textContent=v[1]}}
   if(K.view==='teen-patti')$('#tableinfo').textContent=`${G||(T?T.o:S).variant!=='mix'?VAR[kind(G?G.v:(T?T.o:S).variant)].slice(0,2).join(': '):'Surprise me'}, boot ${fmt(G?G.boot:(T?T.o:S).boot)}`;
   FX.num($('#mychips'),P[0]?P[0].chips-(P[0].due||0):S.chips,fmt);
@@ -629,7 +700,7 @@ async function playHand(){
     const i=G.turn,p=P[i];
     if(!p.seen&&p.blinds>=BLINDMAX&&G.v!=='blind'){await doMove(i,'see');if(me!==run)return}
     let m;
-    if(T&&(!i||p.id))m=await T.wait(i,'move','pack');else if(i===0){m=await ask('move')}else{G.read=T?0:S.rd.t||0;m=ai(G,i);render();await pause(480+Math.random()*350+p.hard*1300);if(me!==run)return}
+    if(T&&(!i||p.id))m=await T.wait(i,'move','pack');else if(i===0){m=await ask('move')}else{G.level=botLevel(T?MP.opts:S);G.read=T?0:S.rd.t||0;m=ai(G,i);render();await pause(480+Math.random()*350+p.hard*1300);if(me!==run)return}
     if(me!==run)return;
     await doMove(i,m);if(me!==run)return;
   }
@@ -645,7 +716,7 @@ async function finish(me){
   if(!T)P.forEach((p,i)=>{if(i)p.mood=Math.max(-1,Math.min(1,(p.mood||0)*.6+(o.w.includes(i)?.35:p.put>12*G.boot?.55:0)))}); // losing big or winning makes people play looser for a while
   if(!T&&o.reveal.includes(0)&&P[0].rs)S.rd.t=(S.rd.t||0)*.75+(pct(P[0].cards,G.v)<.6?.25:0);
   tells({k:'end'});render();
-  if(!T){S.chips=P[0].chips;if(win){S.won++;S.big=Math.max(S.big,o.amt)}
+  if(!T){K.daily?.beforeScore();S.chips=P[0].chips;if(win){S.won++;S.big=Math.max(S.big,o.amt)}
     const q=P[0];if((q.seen||q.shown)&&G.v==='classic'){const sc=base(q.cards);if(sc>(S.bestP||0)){S.bestP=sc;S.best=q.cards.map(c=>({...c}))}}
     save()}
   await pause(o.reveal.length?900:350);if(me!==run)return;
@@ -732,10 +803,13 @@ const C={id:'teen-patti',get acts(){return $('#acts')},get next(){return $('#b-n
 
 /* table setup */
 $('#varlist').innerHTML=Object.values(VAR).slice(1).map(v=>`<li><b>${v[0]}:</b> ${v[2]}</li>`).join('');
-const OPT={variant:[...Object.entries(VAR).map(([k,v])=>[k,v[0],v[1]]),['mix','Surprise me','a new one every hand']],boot:[[10,'10','easy stakes'],[100,'100','house stakes'],[1000,'1,000','high stakes']],opp:[[2,'Two',''],[3,'Three',''],[4,'Four','']],speed:[['relaxed','Relaxed',''],['normal','Normal',''],['quick','Quick','']]};
+const levels=[['easy','Easy',''],['normal','Normal',''],['hard','Hard','']]
+const styles=[['classic','Classic','old fold rates'],['social','Social','more flops'],['sticky','Persistent','more calls']]
+const botLevel=(state)=>['easy','hard'].includes(state?.level)?state.level:'normal'
+const OPT={level:levels,variant:[...Object.entries(VAR).map(([k,v])=>[k,v[0],v[1]]),['mix','Surprise me','a new one every hand']],boot:[[10,'10','easy stakes'],[100,'100','house stakes'],[1000,'1,000','high stakes']],opp:[[2,'Two',''],[3,'Three',''],[4,'Four','']],speed:[['relaxed','Relaxed',''],['normal','Normal',''],['quick','Quick','']]};
 const usable=b=>S.chips>=b*10;
 function openLobby(){
-  const sel={...S,boot:usable(S.boot)?S.boot:[1000,100,10].find(usable)??10};
+  const sel={...S,level:botLevel(S),boot:usable(S.boot)?S.boot:[1000,100,10].find(usable)??10};
   $('#o-hint').checked=S.hint;for(const k in OPT)$('#o-'+k).innerHTML=OPT[k].map(([v,t,d])=>`<label><input type="radio" name="${k}" id="o-${k}-${v}" value="${v}" ${sel[k]===v?'checked':''} ${k==='boot'&&!usable(v)?'disabled':''}><b>${t}</b>${d}</label>`).join('');
   $('#o-hint').checked=S.hint;$('#l-chips').textContent=fmt(S.chips);$('#l-refill').hidden=S.chips>=2000;$('#l-go').disabled=!usable(10);$('#l-go').style.opacity=usable(10)?1:.5;
   const mid=!!G&&!G.over;$('#l-close').hidden=!G||(!mid&&P[0].chips<G.boot);$('#l-close').textContent=mid?'Back to hand':'Back';$('#l-warn').hidden=!mid;
@@ -746,7 +820,7 @@ $('#l-close').onclick=()=>$('#lobby').close();
 $('#l-home').onclick=()=>{$('#lobby').close();K.show('home')};
 $('#l-refill').onclick=()=>{const add=20000-S.chips;S.bought+=add;S.chips=20000;save();render();openLobby()};
 $('#o-hint').onchange=e=>{S.hint=e.target.checked;save();render()};
-$('#lform').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);S.variant=d.get('variant');S.boot=+d.get('boot');S.opp=+d.get('opp');S.speed=d.get('speed');save();$('#lobby').close();sit();playHand()};
+$('#lform').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);S.variant=d.get('variant');S.boot=+d.get('boot');S.opp=+d.get('opp');S.level=d.get('level');S.speed=d.get('speed');save();$('#lobby').close();sit();playHand()};
 function sit(){
   run++;G=null;want=null;phase='idle';const c=CAST.slice();while(c.length>S.opp)c.splice(rnd(c.length),1);
   P=[{name:'You',get chips(){return S.chips},set chips(v){S.chips=v}},...c.map(x=>({...x,chips:(150+rnd(150))*S.boot}))];dealer=rnd(P.length);buildSeats();render();
@@ -757,7 +831,7 @@ function openStats(){
   $('#sgrid').innerHTML=c.map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');$('#log').innerHTML=log.map(t=>`<li>${esc(t)}</li>`).join('')||'<li>No hand dealt yet.</li>';$('#s-reset').textContent='Reset all chips and stats';$('#stats').showModal();
 }
 let armed=0;
-$('#s-reset').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Press again to erase everything';return}armed=0;const k=S;S={...FRESH(),motion:k.motion,sound:k.sound,hint:k.hint,speed:k.speed,...k.fun?.on&&{fun:{on:k.fun.on}}};$('#stats').close();log=[];sit();for(const g in K.games)K.games[g].reset?.();save();K.fun?.dress?.();render();openLobby()};
+$('#s-reset').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Press again to erase everything, including saved games';return}armed=0;const k=S;S={...FRESH(),motion:k.motion,sound:k.sound,hint:k.hint,speed:k.speed,...k.fun?.on&&{fun:{on:k.fun.on}}};$('#stats').close();log=[];sit();for(const g in K.games)K.games[g].reset?.();save();K.fun?.dress?.();render();openLobby()};
 $('#ranks').innerHTML=[['Trail','three of a kind, 0.24% of deals',[[14,0],[14,1],[14,3]]],['Pure sequence','a run in one suit, 0.22%',[[12,1],[11,1],[10,1]]],['Sequence','a run in mixed suits, 3.26%',[[9,0],[8,3],[7,2]]],['Colour','one suit, no run, 4.96%',[[13,3],[9,3],[5,3]]],['Pair','two of a rank, 16.94%',[[10,2],[10,1],[4,0]]],['High card','nothing else, 74.39%',[[14,2],[11,3],[6,0]]]].map(([a,b,c])=>`<div class="rank"><span>${c.map(([r,s])=>cardHTML({r,s})).join('')}</span><div><b>${a}</b><br>${b}</div></div>`).join('');
 $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
@@ -776,7 +850,15 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||docu
 
 /* shell shared by every game */
 const away=[]; // hands that wait for their table to come back on screen
-const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardHTML,faceHTML,setCards,fly,DECK,rnd,shuffle,SN,R,save,SP,esc,room,ROOM,tbl:null,get S(){return S},
+const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardHTML,faceHTML,setCards,fly,DECK,rnd,shuffle,SN,R,save,SP,esc,room,ROOM,tbl:null,get S(){return S},get displaced(){return displaced()},
+  snapshot(){
+    stamp()
+    const p=JSON.parse(JSON.stringify(S))
+    p.chips+=(p.pk.stack||0)+p.play
+    p.pk.stack=p.play=0
+    return p
+  },
+  freeze(){moved=true;K.games.pairs?.suspend()},
   async active(n){while(K.view!==n)await new Promise(r=>away.push(r))},
   flip(es){es=es.filter(e=>e.classList.contains('flat'));if(still||!es.length)return;es.forEach(e=>{e.firstChild.style.transition='none';e.classList.remove('flat')});es[0].offsetWidth;es.forEach(e=>e.firstChild.style.transition='')}, // give cards back their two sides, just before they turn
   clock(e,a){ // the time left to move, as a ring around a face or a bar on your own plate
@@ -787,6 +869,8 @@ const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardH
   dlg(t,html){$('#gdh').textContent=t;$('#gdb').innerHTML=html;$('#gd-x').hidden=false;if(!$('#gd').open)$('#gd').showModal();$('#gd').scrollTop=0;return $('#gdb')},
   opts:(name,list,cur)=>`<div class="opts">${list.map(([v,t,d,off])=>`<label><input type="radio" name="${name}" id="g-${name}-${v}" value="${v}" ${String(cur)===String(v)?'checked':''} ${off?'disabled':''}><b>${t}</b>${d||''}</label>`).join('')}</div>`,
   grid:c=>`<div class="st">${c.map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('')}</div>`,
+  levels,styles,botLevel,
+  botSettings:(state,poker=false)=>`<fieldset><legend>Bot difficulty</legend>${K.opts('level',levels,botLevel(state))}</fieldset>${poker?'<fieldset><legend>Poker bot style</legend>'+K.opts('style',styles,['classic','sticky'].includes(state.style)?state.style:'social')+'</fieldset>':''}`,
   speeds:()=>`<fieldset><legend>Speed</legend>${K.opts('speed',OPT.speed,S.speed)}</fieldset>`,
   info(t){$('#tableinfo').textContent=t},
   mount(id,html,css=''){const v=document.createElement('section');v.className='view';v.id='v-'+id;v.hidden=true;v.innerHTML=html;$('#app').append(v);if(css){const e=document.createElement('style');e.textContent=css;document.head.append(e)}return v},
@@ -802,12 +886,12 @@ const K=window.K={games:{},view:'',$,$$,fmt,sleep,still,tone,snd,face,CAST,cardH
   noop(){},
   stake(f){stakes.push(f)},over(id,win){K.fun?.over?.(id,win)}, // stake: chips a game holds in a running solo round. over: a round ended, win is true, false or null for neither
   show(n){
-    if(n!=='home'&&!own(K.games,n))n='home';const ch=K.view!==n;K.view=n;if(ch){FX.clear();$$('dialog[open]:not(.away)').forEach(d=>d.close())}
+    if(n!=='home'&&!own(K.games,n))n='home';const ch=K.view!==n;K.view=n;if(n!=='teen-patti'){$('header').classList.remove('with-rule');$('#hand-rule').hidden=true}if(ch){FX.clear();$$('dialog[open]:not(.away)').forEach(d=>d.close())}
     $$('.view').forEach(v=>v.hidden=v.id!=='v-'+n);$('header h1').textContent=n==='home'?'Card night':K.games[n].title;
     for(const i of['#m-rules','#m-stats','#m-lobby','#m-home'])$(i).hidden=n==='home';K.info('');soundBtn();
     if(location.hash.slice(1)!==(n==='home'?'':n))try{location.hash=n==='home'?'':n}catch{}
     const v=$('#v-'+n);FX.cover=getComputedStyle(v).backgroundImage!=='none'||!!v.querySelector('.felt');$('#scene').classList.toggle('rest',FX.cover);if(ch&&!still)v.animate([{opacity:0,scale:n==='home'?1.06:.93},{opacity:1,scale:1}],{duration:380,easing:'cubic-bezier(.2,1.1,.4,1)'});
-    if(n==='home'){$('#h-chips').textContent=fmt(S.chips+(S.pk.stack||0))+' play chips';$('#h-fill').hidden=S.chips+(S.pk.stack||0)>=2000;$$('.due').forEach(e=>e.remove());if(K.daily){const n=K.daily.left(),q=(g,t)=>$(`.tile[data-g=${g}]`).insertAdjacentHTML('beforeend',`<span class="due">${t}</span>`);if(n)q('daily',n+' to do');if(K.daily.can())q('wheel','Ready')}if(ch)FX.rise($$('.tile'),30)}else K.games[n].show();
+    if(n==='home'){K.daily?.day();$('#h-chips').textContent=fmt(S.chips+(S.pk.stack||0))+' play chips';$('#h-fill').hidden=S.chips+(S.pk.stack||0)>=2000;$$('.due').forEach(e=>e.remove());if(K.daily){const n=K.daily.left(),q=(g,t)=>$(`.tile[data-g=${g}]`).insertAdjacentHTML('beforeend',`<span class="due">${t}</span>`);if(n)q('daily',n+' to do');if(K.daily.can())q('wheel','Ready')}if(ch)FX.rise($$('.tile'),30)}else K.games[n].show();
     away.splice(0).forEach(r=>r());
   },
   route(){if(K.booted&&K.loaded)K.show(location.hash.slice(1)||'home')}};
@@ -848,9 +932,9 @@ addEventListener('hashchange',()=>{const n=location.hash.slice(1)||'home';if(n!=
 function start(d){
   let o=d?.profile;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   S=mend(o);const back=S.pk.stack+S.play;S.pk.stack=S.play=0;if(back){S.chips+=back;save()}
-  const me=Math.random().toString(36).slice(2),tab=KEY+'-tab';try{localStorage.setItem(tab,me)}catch{}
-  addEventListener('storage',e=>{if(e.key!==tab||!e.newValue||e.newValue===me||moved)return;moved=true; // two tabs would overwrite each other's chips, so the newest one plays and this one waits
-    const d=document.createElement('dialog');d.className='away';d.innerHTML='<div class="in"><h2>Open in another tab</h2><p>Card night is running in a newer tab. Your chips and progress are there.</p><button class="cta">Play here instead</button></div>';d.oncancel=e=>e.preventDefault();d.onclose=()=>d.showModal();d.querySelector('button').onclick=()=>location.reload();document.body.append(d);
+  const me=Math.random().toString(36).slice(2),tab=KEY+'-tab';try{localStorage.setItem(tab,me);tabOwner=me}catch{}
+  addEventListener('storage',e=>{if(e.key!==tab||!e.newValue||e.newValue===me||moved)return;moved=true;K.games.pairs?.suspend(); // two tabs would overwrite each other's chips, so the newest one plays and this one waits
+    const d=document.createElement('dialog');d.className='away';d.innerHTML='<div class="in"><h2>Open in another tab</h2><p>Card night is running in a newer tab. Your chips and progress are there.</p><button class="cta">Play here instead</button></div>';d.setAttribute('closedby','none');d.onkeydown=e=>{if(e.key==='Escape')e.preventDefault()};d.oncancel=e=>e.preventDefault();d.onclose=()=>d.showModal();d.querySelector('button').onclick=()=>location.reload();document.body.append(d);
     const ask=()=>window.MP?.on?setTimeout(ask,1000):d.showModal();ask()}); // a table with friends in this tab may finish first
   sit();K.booted=1;K.route();
 }
@@ -858,5 +942,9 @@ window.claude?.hot?.snapshot?.(()=>(stamp(),{profile:S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script><script src="art.js"></script><script src="looks.js"></script><script src="fun.js"></script>
-<script>window.MP?.register?.('teen-patti',K.games['teen-patti'].mp);K.loaded=1;K.route()</script></body></html>
+<script src="mp.js"></script><script src="poker.js"></script><script src="blackjack.js"></script><script src="deals.js"></script><script src="patience.js"></script><script src="house.js"></script><script src="rummy.js"></script><script src="callbreak.js"></script><script src="peaks.js"></script><script src="arcade.js"></script><script src="puzzle.js"></script><script src="daily.js"></script><script src="art.js"></script><script src="looks.js"></script><script src="fun.js"></script>
+<script src="mini.js"></script><script src="night-plus.js"></script><script src="saves.js"></script>
+<script>window.MP?.register?.('teen-patti',K.games['teen-patti'].mp);K.loaded=1;K.route()</script><script src="club.js"></script></body></html>
+
+
+

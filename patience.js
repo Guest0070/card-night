@@ -20,13 +20,6 @@ function useful(s,rand){ // sensible moves, best first
   if(w!==undefined)for(let b=6;b<13;b++)if(fits(s,[w],b))m.push([1,s.p[1].length-1,b]);
   return m;
 }
-function solve(s0,n){const s=copy(s0);let idle=0;
-  for(let i=0;i<900;i++){if(won(s))return true;let m=useful(s,true).filter(x=>x[2]<6||Math.random()<.92);
-    if(m.length){shift(s,...m[Math.random()<.85?0:Math.floor(Math.random()*m.length)]);idle=0;continue}
-    if(!s.p[0].length&&!s.p[1].length)return false;if(++idle>70)return false;turn(s,n)}
-  return false}
-function fair(shuf,n,ms=1200){const t=Date.now();let d;do{d=shuf();const s=lay(d);for(let k=0;k<12;k++)if(solve(s,n))return{d,ok:true}}while(Date.now()-t<ms);return{d,ok:false}}
-
 const fill=o=>o.slice();
 const KL={id:'solitaire',title:'Klondike',cols:7,n:52,first:6,bg:['#0d7d6b','#0a5f52'],suit:su,kind:p=>p===0?'stock':p===1?'waste':p<6?'found':'col',top:[0,1,3,4,5,6],
   lay:o=>lay(o),fits,lift:(s,p,k)=>p>0&&s.up[s.p[p][k]]&&(p>5||k===s.p[p].length-1),shift,turn:(s,n)=>turn(s,n),canTurn:s=>s.p[0].length+s.p[1].length>0,home,useful:s=>useful(s),won,after:()=>0,
@@ -50,17 +43,17 @@ const SP={id:'spider',title:'Spider',cols:10,n:104,first:2,bg:['#5a3499','#3a1d6
     return m.map(x=>x.slice(0,3))}};
 // freecell: 0-3 free cells, 4-7 foundations, 8-15 columns
 const FC={id:'freecell',title:'FreeCell',cols:8,n:52,first:8,bg:['#0f7fae','#0a4e73'],suit:su,kind:p=>p<4?'free':p<8?'found':'col',top:[0,1,2,3,4,5,6,7],
-  lay(o){const p=Array.from({length:16},()=>[]);o.forEach((c,i)=>p[8+i%8].push(c));return{p,up:Array(52).fill(true)}},
+  lay(o,cells=4){const p=Array.from({length:16},()=>[]);o.forEach((c,i)=>p[8+i%8].push(c));return{p,cells,up:Array(52).fill(true)}},
   lift(s,p,k){const a=s.p[p];if(p<8)return k===a.length-1;for(let i=k+1;i<a.length;i++)if(vl(a[i])!==vl(a[i-1])-1||red(a[i])===red(a[i-1]))return false;return true},
-  fits(s,cs,to){const t=last(s.p[to]);if(to<4)return cs.length===1&&t===undefined;if(to<8)return cs.length===1&&(t===undefined?vl(cs[0])===1:su(t)===su(cs[0])&&vl(cs[0])===vl(t)+1);
-    const free=s.p.slice(0,4).filter(a=>!a.length).length,emp=s.p.filter((a,i)=>i>7&&i!==to&&!a.length).length;if(cs.length>(free+1)*2**emp)return false;return t===undefined||red(t)!==red(cs[0])&&vl(t)===vl(cs[0])+1},
+  fits(s,cs,to){const t=last(s.p[to]);if(to<4)return to<(s.cells||4)&&cs.length===1&&t===undefined;if(to<8)return cs.length===1&&(t===undefined?vl(cs[0])===1:su(t)===su(cs[0])&&vl(cs[0])===vl(t)+1);
+    const free=s.p.slice(0,s.cells||4).filter(a=>!a.length).length,emp=s.p.filter((a,i)=>i>7&&i!==to&&!a.length).length;if(cs.length>(free+1)*2**emp)return false;return t===undefined||red(t)!==red(cs[0])&&vl(t)===vl(cs[0])+1},
   shift(s,f,k,t){s.p[t].push(...s.p[f].splice(k))},canTurn:()=>false,turn(){},after:()=>0,finds:[4,5,6,7],
   home(s,c){for(let f=4;f<8;f++)if(FC.fits(s,[c],f))return f;return 0},won:s=>s.p.slice(4,8).reduce((a,b)=>a+b.length,0)===52,
   ready:s=>s.p.slice(8).every(a=>a.every((c,i)=>!i||vl(c)<vl(a[i-1]))),
   useful(s){const m=[],src=[0,1,2,3,8,9,10,11,12,13,14,15];for(const a of src){const t=last(s.p[a]);if(t!==undefined){const f=FC.home(s,t);if(f)m.push([a,s.p[a].length-1,f])}}
     const q=[];for(const a of src){const A=s.p[a];if(!A.length)continue;let k=A.length-1;while(a>7&&k>0&&FC.lift(s,a,k-1))k--;for(let b=8;b<16;b++)if(b!==a&&s.p[b].length&&FC.fits(s,A.slice(k),b))q.push([a,k,b,a<4?30:k===0?20:10-k])}
     q.sort((x,y)=>y[3]-x[3]);m.push(...q.map(x=>x.slice(0,3)));
-    if(!m.length){const f=s.p.findIndex((a,i)=>i<4&&!a.length);let best=null;if(f>=0)for(let a=8;a<16;a++){const A=s.p[a];if(A.length>1){const low=Math.min(...A.slice(0,-1).map((c,i)=>vl(c)*3+(A.length-i)));if(!best||low<best[3])best=[a,A.length-1,f,low]}}if(best)m.push(best.slice(0,3))}
+    if(!m.length){const f=s.p.findIndex((a,i)=>i<(s.cells||4)&&!a.length);let best=null;if(f>=0)for(let a=8;a<16;a++){const A=s.p[a];if(A.length>1){const low=Math.min(...A.slice(0,-1).map((c,i)=>vl(c)*3+(A.length-i)));if(!best||low<best[3])best=[a,A.length-1,f,low]}}if(best)m.push(best.slice(0,3))}
     return m}};
 /*END*/
 const{$,fmt,sleep,snd}=K,css=document.createElement('style');css.textContent=`
@@ -100,12 +93,19 @@ function patience(C,X){
         put(e,xx,yy,k+1);if(col)yy+=(u?.33:.14)*ch*f;e.classList.toggle('up',u);e.classList.toggle('live',!!live&&u);
         if(live){e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',kd==='stock'?'Stock, turn cards':nm(c))}else{e.removeAttribute('tabindex');e.setAttribute('role','img');e.setAttribute('aria-label',u?nm(c):'Face down card')}
       })});
-    if(K.view===N)K.info(X.name(n));
+    if(C===FC)for(let i=0;i<4;i++){
+      slots[i].firstChild.textContent=i<n?'Free':'×'
+      slots[i].style.opacity=i<n?'1':'.4'
+    }
+    if(K.view===N)K.info(C===KL?(n===3?'Hard · Draw 3':sv().assisted===1?'Easy · Draw 1':'Normal · Draw 1'):X.name(n));
     b$('undo').disabled=!hist.length||done||busy;b$('hint').disabled=done||busy;b$('again').disabled=busy;b$('new').disabled=busy;b$('fin').hidden=done||busy||!C.ready(st,n)||C.won(st);status();
   }
   const clock=()=>`${secs/60|0}:${String(secs%60).padStart(2,'0')}`,status=()=>{V.querySelector('.status').textContent=`${txt?txt+' ':''}${mv} ${mv===1?'move':'moves'}, ${clock()}`};
-  const keep=()=>{sv().now=done?null:{order,st,n,mv,secs,ok};K.save()};
-  const unglow=()=>B.querySelectorAll('.glow').forEach(e=>e.classList.remove('glow'));
+  const keep=()=>{sv().now=done?null:{order,st,n,mv,secs,ok,au:coach.played};K.save()};
+  const coach=NightDeals.coach(V,B,b$),unglow=coach.hide
+  let route=new Map(),cycle=0
+  const linkRoute=()=>{route=NightDeals.load(C,n,order);ok=route.size>0;cycle=0;unglow()}
+
   const let_go=()=>{dr?.cs.forEach(c=>els[c].classList.remove('drag'));dr=null}; // the board changed under a card being dragged
   function commit(f){let_go();hist.push(copy2(st));if(hist.length>3000)hist.shift();if(!mv)sv().p=(sv().p||0)+1;f();mv++;txt='';unglow();render();const d=C.after(st);if(d){snd.win();const q=st.p[1].slice(-13);setTimeout(()=>{render();keep();FX.burst(els[q[12]],40);FX.ring(els[q[12]],180);FX.stars(els[q[12]],12,80);if(C.won(st))win()},320)}keep();if(!d&&C.won(st))win()}
   const copy2=s=>({...s,p:s.p.map(a=>a.slice()),up:s.up.slice()});
@@ -115,7 +115,7 @@ function patience(C,X){
     const[p,k]=where(c),kd=C.kind(p);if(busy||done)return;if(kd==='stock')return stock();if(kd==='done'||!C.lift(st,p,k))return;const cs=st.p[p].slice(k);
     let t=cs.length===1&&kd!=='found'?C.home(st,c):0;
     if(!t){const o=[];for(let b=C.first;b<NP;b++)if(b!==p&&C.fits(st,cs,b)&&!(k===0&&kd==='col'&&!st.p[b].length))o.push(b);const sc=b=>{const a=st.p[b];return!a.length?2:C===SP&&suit(last(a))!==suit(c)?1:0};t=o.sort((a,b)=>sc(a)-sc(b))[0];
-      if(t===undefined&&C===FC&&kd==='col'&&cs.length===1)t=[0,1,2,3].find(f=>!st.p[f].length)}
+      if(t===undefined&&C===FC&&kd==='col'&&cs.length===1)t=[0,1,2,3].find(f=>f<n&&!st.p[f].length)}
     if(t||t===0)move(p,k,t);else FX.shake(els[c].firstChild,5);
   }
   let dr=null;
@@ -132,32 +132,93 @@ function patience(C,X){
   slots.forEach(e=>{if(e.dataset.stock)e.onclick=stock});
   B.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();tap(+e.target.dataset.c)}});
   function undo(){if(!hist.length||busy||done)return;let_go();st=hist.pop();mv++;txt='';unglow();snd.card();render();keep()}
-  function hint(){if(busy||done)return;unglow();const m=C.useful(st)[0];
-    if(m){const c=st.p[m[0]][m[1]],t=last(st.p[m[2]]),to=t!==undefined?els[t]:slots[m[2]];els[c].classList.add('glow');to.classList.add('glow');FX.stars(to,5,30);txt=`Try the ${nm(c)}${C.kind(m[2])==='free'?' in a free cell':''}.`}
-    else if(C.canTurn(st)){const a=st.p[0];(a.length?els[last(a)]:slots[0]).classList.add('glow');txt=a.length?'Turn the stock.':'Go through the stock again.'}
-    else txt='No easy move left. Try undo.';status()}
-  async function finish(){if(busy||done||!C.ready(st,n))return;busy=true;hist.push(copy2(st));render();const me=st;let g=0;
+  function hint(){
+    if(busy||done)return
+    unglow()
+    const now=NightDeals.key(st),verified=route.get(now)
+    let m=verified
+    // Look for a one-move rejoin before falling back to an ordinary hint.
+    const choices=()=>C.useful(st).filter(([p,i,t])=>C.lift(st,p,i)&&C.fits(st,st.p[p].slice(i),t))
+    let title='Winning route'
+    if(!m){
+      const options=choices()
+      m=options.find(step=>{
+        const next=copy2(st)
+        C.shift(next,...step);C.after(next)
+        return route.has(NightDeals.key(next))||C.won(next)
+      })
+      title='Back on track'
+      if(!m){
+        const back=hist.findLastIndex(x=>route.has(NightDeals.key(x)))
+        if(back>=0){
+          const count=hist.length-back
+          return coach.show('Return to the winning route','Undo '+count+(count===1?' move':' moves')+' to reach a position with a known solution.',()=>{
+            if(busy||done||now!==NightDeals.key(st))return
+            st=hist[back];hist.length=back;mv+=count;txt='Back on the route.';render();keep();hint()
+          },'Undo '+count)
+        }
+        m=options[cycle++%Math.max(1,options.length)]
+        title='Suggested move'
+        if(!m&&C.canTurn(st)&&!C.blocked?.(st)){
+          if(C===KL){
+            const test=copy2(st)
+            for(let j=0;j<56;j++){
+              turn(test,n)
+              if(useful(test).length){m=[];break}
+              if(NightDeals.key(test)===now)break
+            }
+          }else m=[]
+        }
+      }
+    }
+    if(!m)return coach.show('No clear continuation',ok?'Restart the same deal to follow the winning route.':'Try undo, or choose New deal for a verified layout.')
+    if(!m.length){
+      const pile=st.p[0]
+      ;(pile.length?els[last(pile)]:slots[0]).classList.add('glow')
+      const explanation=C===SP?'Deal one card to every column.':!pile.length?'Recycle the waste to refill the stock.':'Turn '+Math.min(n,pile.length)+(n===1?' card':' cards')+' from the stock.'
+      return coach.show(title,explanation,()=>{if(!busy&&!done&&now===NightDeals.key(st))stock()},'Turn stock')
+    }
+    const [p,i,t]=m,c=st.p[p][i],target=last(st.p[t]),kind=C.kind(t),amount=st.p[p].length-i
+    const dest=kind==='found'?'the '+K.SN[suit(c)]+' foundation':kind==='free'?'free cell '+(t+1):target===undefined?'empty column '+(t-C.first+1):'the '+nm(target)
+    const why=kind==='found'?'Build up the suit.':i>0&&!st.up[st.p[p][i-1]]?'Reveal a hidden card.':p===1?'Open the waste pile.':kind==='free'?'Free the card underneath.':C===SP?'Build a descending run.':'Make room for the next play.'
+    els[c].classList.add('glow')
+    ;(target===undefined?slots[t]:els[target]).classList.add('guide-target')
+    coach.show(title,'Move '+(amount>1?amount+' cards from ':'the ')+nm(c)+' to '+dest+'. '+why,()=>{
+      if(!busy&&!done&&now===NightDeals.key(st)&&C.lift(st,p,i)&&C.fits(st,st.p[p].slice(i),t))move(p,i,t)
+    })
+  }
+
+  async function finish(){if(busy||done||!C.ready(st,n))return;unglow();busy=true;hist.push(copy2(st));render();const me=st;let g=0;
     while(!C.won(st)&&g++<400){const m=C.useful(st).find(x=>C.kind(x[2])==='found');if(m){const c=st.p[m[0]][m[1]];C.shift(st,...m);K.tone(440+vl(c)*50,.07);FX.burst(slots[m[2]],7,['#ffb52e','#fff'],.6)}else if(C.canTurn(st))C.turn(st,n);else break;mv++;render();await sleep(K.still?0:75);await K.active(N);if(st!==me)return}
     busy=false;render();if(C.won(st))win()}
   function cascade(){if(K.still)return;const Ht=B.clientHeight,Wd=B.clientWidth;let i=0;C.finds.forEach((f,q)=>[...st.p[f]].reverse().slice(0,7).forEach((c,j)=>{const e=els[c],[x0,y0]=num(e);let x=x0,y=y0,vx=(Math.random()<.5?-1:1)*(2.5+Math.random()*5),vy=-Math.random()*4;const fr=[];for(let t=0;t<130;t++){if(t%3===0)fr.push({transform:`translate(${x}px,${y}px) rotate(${t*vx*.5}deg)`,zIndex:300+i});x+=vx;vy+=.55;y+=vy;if(y>Ht-cw*1.4){y=Ht-cw*1.4;vy*=-.78}if(x<-cw*1.5||x>Wd+cw*.5)break}e.animate(fr,{duration:fr.length*50,delay:(j*4+q)*110,easing:'linear'});i++}))}
-  function win(){if(done)return;done=true;const s=sv(),pay=X.pay(n);s.w=(s.w||0)+1;if(!s.best||secs<s.best)s.best=secs;if(!s.few||mv<s.few)s.few=mv;K.S.chips+=pay;txt=`You cleared it! ${fmt(pay)} play chips added to your wallet.`;keep();render();snd.win();cascade();FX.win(pay,pay/8,B);K.over(N,true)}
-  function begin(o,fine,fresh){if(dr)dr=null;order=o;ok=fine;build();st=C.lay(o,n);hist=[];mv=0;secs=0;done=busy=false;txt=ok?'This deal can be won.':'';unglow();
+  function win(){if(done)return;K.daily?.beforeScore();done=true;const s=sv(),own=coach.own(mv),pay=Math.round(X.pay(n)*own),mine=own>=.5;if(mine){s.w=(s.w||0)+1;if(!s.best||secs<s.best)s.best=secs;if(!s.few||mv<s.few)s.few=mv}K.S.chips+=pay;txt=own===1?`You cleared it! ${fmt(pay)} play chips added to your wallet.`:`Cleared with help. ${fmt(pay)} play chips for the moves you made yourself.`;keep();render();snd.win();cascade();if(pay)FX.win(pay,pay/8,B);K.over(N,mine||null)}
+  function begin(o,fine,fresh){if(dr)dr=null;order=o;ok=fine;build();st=C.lay(o,n);hist=[];mv=0;coach.played=0;secs=0;done=busy=false;linkRoute();txt=ok?'Verified deal · Hint for a walkthrough.':'';
     if(!K.still&&B.clientWidth){const a=st;els.forEach(e=>{e.style.transition='none';put(e,B.clientWidth/2-cw/2,B.clientHeight+20,1);e.classList.remove('up')});B.offsetWidth;els.forEach(e=>e.style.transition='');let i=0;st.p.forEach((p,q)=>p.forEach((c,k)=>{els[c].style.transitionDelay=(C.kind(q)==='col'?(k*C.cols+q)*9:0)+'ms'}));setTimeout(()=>els.forEach(e=>e.style.transitionDelay=''),900);[0,90,180,270].forEach(t=>setTimeout(snd.card,t))}
     render();keep()}
-  const shuf=()=>{const d=Array.from({length:C.n},(_,i)=>i);for(let i=C.n-1;i>0;i--){const j=K.rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
-  const fresh=()=>{n=X.opts.some(o=>o[0]===sv().n)?sv().n:X.def;if(C===KL){const f=fair(shuf,n);begin(f.d,f.ok)}else begin(shuf(),false)};
+  const fresh=()=>{
+    n=X.opts.some(o=>o[0]===sv().n)?sv().n:X.def
+    if(C===KL&&n!==3)n=1
+    begin(NightDeals.fresh(C,n,order,K.rnd,C===KL&&n===1&&sv().assisted===1),true)
+  }
   let arm=0;const sure=(a,t,f)=>{const b=b$(a);b.onclick=()=>{if(busy)return;if(mv<5||done||b.dataset.s&&Date.now()-arm<3000){delete b.dataset.s;b.textContent=t;f()}else{arm=Date.now();b.dataset.s=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.s;b.textContent=t},3000)}}};
-  b$('undo').onclick=undo;b$('hint').onclick=hint;b$('fin').onclick=finish;sure('new','New deal',fresh);sure('again','Restart',()=>begin(order,ok));
+  b$('undo').onclick=undo;b$('hint').onclick=hint;b$('fin').onclick=finish;sure('new','New deal',()=>K.games[N].setup());sure('again','Restart',()=>begin(order,ok));
   setInterval(()=>{if(K.view===N&&!document.hidden&&st&&mv&&!done&&!document.querySelector('dialog[open]')){secs++;status();if(secs%5===0)keep()}},1000);
   const ro=new ResizeObserver(()=>{if(!dr)render()});ro.observe(B);
-  const load=()=>{const o=sv().now;const set=a=>Array.isArray(a)&&a.length===C.n&&new Set(a).size===C.n&&a.every(c=>Number.isInteger(c)&&c>=0&&c<C.n);if(o&&Array.isArray(o.st?.p)&&o.st.p.length===NP&&o.st.p.every(Array.isArray)&&set(o.st.p.flat())&&set(o.order)&&Array.isArray(o.st.up)){({order,st,n,mv,secs,ok}=o);mv=+mv||0;secs=+secs||0;if(!X.opts.some(o=>o[0]===n))n=X.def;build();hist=[];done=false;txt='';return true}};
+  const load=()=>{const o=sv().now;const set=a=>Array.isArray(a)&&a.length===C.n&&new Set(a).size===C.n&&a.every(c=>Number.isInteger(c)&&c>=0&&c<C.n);if(o&&Array.isArray(o.st?.p)&&o.st.p.length===NP&&o.st.p.every(Array.isArray)&&set(o.st.p.flat())&&set(o.order)&&Array.isArray(o.st.up)){({order,st,n,mv,secs,ok}=o);mv=+mv||0;secs=+secs||0;coach.played=Math.max(0,+o.au||0);if(!X.opts.some(o=>o[0]===n)||C===KL&&n===2)n=X.def;
+    if(C===FC){if(st.p.slice(n,4).some(a=>a.length))n=4;st.cells=n}
+    build();hist=[];done=false;linkRoute();txt=ok?'Verified deal.':'Saved deal · local hints.';return true}};
   const id=a=>`#v-${N} [data-a=${a}]`;
   K.games[N]={title:C.title,show(){if(!st&&!load())fresh();render()},reset(){st=null;done=busy=false;hist=[]},keys:{z:id('undo'),u:id('undo'),h:id('hint'),d:`#v-${N} [data-stock]`,n:id('new')},
-    setup(){const b=K.dlg(C.title,`<form>${X.opts.length?`<fieldset><legend>${X.label}</legend>${K.opts('draw',X.opts,sv().n||X.def)}</fieldset>`:''}<p>Dealing again ends the game on the board.</p><button class="cta">Deal a new game</button></form>`);b.querySelector('form').onsubmit=e=>{e.preventDefault();if(X.opts.length)sv().n=+new FormData(e.target).get('draw');K.save();$('#gd').close();fresh()}},
+    setup(){const b=K.dlg(C.title,`<form>${X.opts.length?`<fieldset><legend>${X.label}</legend>${K.opts('draw',X.opts,C===KL?(sv().n===3?3:sv().assisted===1?2:1):sv().n||X.def)}</fieldset>`:''}<p>Every new deal has a verified solution. Dealing replaces the current board.</p><button class="cta">Deal a new game</button></form>`);b.querySelector('form').onsubmit=e=>{e.preventDefault();if(X.opts.length){
+      const mode=+new FormData(e.target).get('draw')
+      if(C===KL){sv().assisted=Number(mode===2);sv().n=mode===3?3:1}
+      else sv().n=mode
+    }K.save();$('#gd').close();fresh()}},
     stats(){const s=sv(),t=s.best;K.dlg(C.title+' stats',K.grid([['Games played',fmt(s.p||0)],['Games won',fmt(s.w||0)],['Win rate',(s.p?Math.round((s.w||0)/s.p*100):0)+'%'],['Best time',t?`${t/60|0}:${String(t%60).padStart(2,'0')}`:'None yet'],['Fewest moves',s.few?fmt(s.few):'None yet']]))},
     rules(){K.dlg(C.title,`<ul>${X.rules.map(x=>`<li>${x}</li>`).join('')}<li>Tap a card to send it to its best spot, or drag it where you want.</li></ul><h3>Keyboard</h3><p>${C===FC?'':'D turn the stock, '}Z undo, H hint, N new deal. Tab to a card and press Enter to move it.</p>`)}};
 }
-patience(KL,{def:1,label:'Cards turned from the stock',opts:[[1,'One','easier'],[3,'Three','harder']],name:n=>`Draw ${n===3?'three':'one'}`,pay:()=>1000,rules:['Move all 52 cards to the four piles at the top right, each suit from ace up to king.','In the seven columns, build down in alternating colours: a red 6 goes on a black 7. You can move a whole run together.','Only a king, or a run starting with one, can go into an empty column.','Tap the stock to turn one or three cards. You can go through it as often as you like.','When the game says a deal can be won, the computer has already solved it. Clearing a deal pays 1,000 play chips.']});
-patience(SP,{def:1,label:'Suits',opts:[[1,'One','relaxed'],[2,'Two','tricky'],[4,'Four','expert']],name:n=>`${n===1?'One suit':n===2?'Two suits':'Four suits'}`,pay:n=>1000*n,rules:['Build eight complete runs from king down to ace, all in one suit. A finished run leaves the board by itself.','Any card can go on a card one higher, whatever the suit. Only a run in one suit moves together.','Any card or run can go into an empty column.','Tap the stock to deal one more card onto every column. Every column needs at least one card first, as long as there are ten cards to go round.','Two decks are used. Clearing the board pays 1,000 play chips for each suit in play. Some deals can\'t be won.']});
-patience(FC,{def:0,label:'',opts:[],name:()=>'Four free cells',pay:()=>1000,rules:['Move all 52 cards to the four piles at the top right, each suit from ace up to king. Every card is open from the start.','In the columns, build down in alternating colours.','Each of the four free cells at the top left holds one card.','You can move a run as long as you have enough free cells and empty columns to carry it one card at a time.','Any card can go into an empty column. Almost every deal can be won. Clearing one pays 1,000 play chips.']});
+patience(KL,{def:1,label:'Difficulty',opts:[[2,'Easy','Draw 1 · shorter route'],[1,'Normal','Draw 1 · full route'],[3,'Hard','Draw 3 · challenge']],name:n=>`Draw ${n===3?'three':'one'}`,pay:()=>1000,rules:['Move all 52 cards to the four piles at the top right, each suit from ace up to king.','In the seven columns, build down in alternating colours: a red 6 goes on a black 7. You can move a whole run together.','Only a king, or a run starting with one, can go into an empty column.','Tap the stock to turn one or three cards. You can go through it as often as you like.','New deals have a verified winning route. Hint shows the next step. If you take a detour, undo to return to the route. Clearing a deal pays 1,000 play chips.']});
+patience(SP,{def:1,label:'Difficulty',opts:[[1,'Easy','One suit'],[2,'Normal','Two suits'],[4,'Hard','Four suits']],name:n=>`${n===1?'One suit':n===2?'Two suits':'Four suits'}`,pay:n=>1000*n,rules:['Build eight complete runs from king down to ace, all in one suit. A finished run leaves the board by itself.','Any card can go on a card one higher, whatever the suit. Only a run in one suit moves together.','Any card or run can go into an empty column.','Tap the stock to deal one more card onto every column. Every column needs at least one card first, as long as there are ten cards to go round.','Two decks are used. Clearing the board pays 1,000 play chips for each suit in play. Some deals can\'t be won.']});
+patience(FC,{def:4,label:'Difficulty',opts:[[4,'Easy','4 free cells'],[3,'Normal','3 free cells'],[2,'Hard','2 free cells']],name:n=>n+' free cells',pay:()=>1000,rules:['Move all 52 cards to the four piles at the top right, each suit from ace up to king. Every card is open from the start.','In the columns, build down in alternating colours.','Each enabled cell holds one card. Easy uses four cells, Normal three and Hard two.','You can move a run as long as you have enough free cells and empty columns to carry it one card at a time.','Any card can go into an empty column. Clearing a deal pays 1,000 play chips.']});
 }

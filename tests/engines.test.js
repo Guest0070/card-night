@@ -85,3 +85,31 @@ test('pictures: every path in the themes is valid', () => {
       assert.ok(need === 0 ? n === 0 : n && n % need === 0, `${name}: ${cmd}${args}`);
     }
 });
+
+const M = 'bot4,won4,row4,rank4,bot3,put3,won3,free3,mixT,solved,slide,near,makeM,fairM,thinkM,openM,around,levelD,solveD,plus';
+const played = (E, a, b) => { const B = Array(42).fill(0); let p = 1; for (let k = 0; k < 42; k++) { const c = E.bot4(B.slice(), p, p === 1 ? a : b), i = E.row4(B, c); assert.ok(i >= 0); B[i] = p; if (E.won4(B, i)) return p; p = 3 - p; } return 0; };
+test('four in a row: takes a win, blocks one, and harder opponents beat easier ones', () => {
+  const E = engine('mini.js', M), B = Array(42).fill(0); for (const i of [35, 36, 37]) B[i] = 1;
+  for (const l of [1, 2]) { assert.equal(E.bot4(B.slice(), 2, l), 3); assert.equal(E.bot4(B.slice(), 1, l), 3); }
+  let w = [0, 0]; for (let i = 0; i < 6; i++) { w[0] += played(E, 0, 1) === 2; w[1] += played(E, 2, 1) === 1; }
+  assert.ok(w[0] >= 5 && w[1] >= 3, String(w));
+});
+test('tic tac toe: the hard opponent never loses the classic game, and the vanishing game ends', () => {
+  const E = engine('mini.js', M); let wins = 0;
+  for (const van of [false, true]) for (let g = 0; g < 60; g++) { let q = [[], []], p = g % 2, k = 0, r = -1; for (; k < 200 && r < 0; k++) { const i = E.bot3(q, p, van, p ? 2 : 0); assert.ok(!q[0].includes(i) && !q[1].includes(i)); q = E.put3(q, p, i, van); if (van) assert.ok(q[p].length <= 3); if (E.won3(q[p])) r = p; else if (!E.free3(q).length) break; p = 1 - p; } if (!van) assert.notEqual(r, 0); else { assert.ok(r >= 0); wins += r; } }
+  assert.ok(wins > 45, String(wins));
+});
+test('sliding tiles: every shuffle can be solved, and a row moves together', () => {
+  const E = engine('mini.js', M);
+  for (const n of [3, 4, 5]) for (let k = 0; k < 150; k++) { const t = E.mixT(n); assert.ok(!E.solved(t)); let inv = 0; const a = t.filter(Boolean); a.forEach((x, i) => a.slice(i + 1).forEach(y => inv += x > y)); const up = n - (t.indexOf(0) / n | 0); assert.equal(n % 2 ? inv % 2 : (inv + up) % 2, n % 2 ? 0 : 1); }
+  assert.deepEqual(E.slide([1, 2, 3, 4, 5, 6, 7, 8, 0], 3, 6), [1, 2, 3, 4, 5, 6, 0, 7, 8]); assert.equal(E.slide([1, 2, 3, 4, 5, 6, 7, 8, 0], 3, 0), null);
+});
+test('minefield: the first square is open, counts are right and boards need no guessing', () => {
+  const E = engine('mini.js', M); let fair = 0;
+  for (const [w, h, n] of [[8, 8, 9], [9, 11, 16], [10, 14, 28], [14, 10, 28]]) for (const first of [0, w * h - 1, w * 4 + 3]) for (let k = 0; k < 5; k++) { const r = E.makeM(w, h, n, first); assert.equal(r.m.size, n); assert.ok(![first, ...E.around(first, w, h)].some(i => r.m.has(i))); fair += r.fair; const open = new Set(); E.openM(r.m, open, first, w, h); const [s, b] = E.thinkM(r.m, open, w, h); for (const i of s) assert.ok(!r.m.has(i)); for (const i of b) assert.ok(r.m.has(i)); }
+  assert.ok(fair >= 58, `${fair} of 60`);
+});
+test('diyas: 120 levels can be solved in exactly the number of taps shown', () => {
+  const E = engine('mini.js', M);
+  for (let l = 1; l <= 120; l++) { const { n, on, par } = E.levelD(l), s = E.solveD(on, n), b = on.slice(); assert.equal(s.length, par); for (const i of s) for (const j of E.plus(i, n)) b[j] ^= 1; assert.ok(b.every(Boolean)); assert.deepEqual(E.levelD(l).on, on); }
+});

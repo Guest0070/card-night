@@ -16,9 +16,6 @@ const G={tri:{start:o=>{const d=o.slice();return{b:d.splice(0,28),w:[d.pop()],s:
     play(s,m){for(const i of m)if(i<0)s.out.push(s.w.pop());else{s.out.push(s.b[i]);s.b[i]=null}},
     can:s=>s.s.length>0||s.w.length>0&&s.pass<3,turn(s){if(s.s.length)s.w.push(s.s.pop());else{s.s=s.w.reverse();s.w=[];s.pass++}}}};
 const clear=s=>s.b.every(x=>x==null),dup=s=>({...s,b:s.b.slice(),w:s.w.slice(),s:s.s.slice(),out:s.out?.slice()});
-function tryOut(s0,g){const s=dup(s0);for(let k=0;k<400;k++){if(clear(s))return true;const m=G[g].moves(s);
-    if(m.length&&(g==='tri'||Math.random()<.93)){let x=m[Math.random()*m.length|0];if(g==='pyr'){const on=m.filter(q=>q.every(i=>i>=0));if(on.length&&Math.random()<.7)x=on[Math.random()*on.length|0]}G[g].play(s,x)}else if(G[g].can(s))G[g].turn(s);else return false}return false}
-function fair(shuf,g,ms=1300){const t=Date.now();let d;do{d=shuf();const s=G[g].start(d);for(let k=0;k<(g==='tri'?60:250);k++)if(tryOut(s,g))return{d,ok:true}}while(Date.now()-t<ms);return{d,ok:false}}
 /*END*/
 const{$,fmt,sleep,snd}=K,css=document.createElement('style');css.textContent=`
 .pk{position:relative;width:100%;max-width:1000px;margin:auto;height:100%}.pk>.card{position:absolute;left:0;top:0;transition:transform .42s cubic-bezier(.2,1.05,.4,1),opacity .4s;cursor:pointer}.pk .card .bk,.pk .card .fc{box-shadow:0 0 0 1px #0003,0 2px 4px #0005}
@@ -42,11 +39,11 @@ function peaks(g,X){
     s.w.forEach((c,k)=>{const e=els[c];put(e,wx,by,300+k);e.classList.add('up');e.classList.remove('shade');e.classList.toggle('can',g==='pyr'&&k===s.w.length-1);e.style.opacity=1;acc(e,g==='pyr'&&k===s.w.length-1,nm(c))});
     s.out?.forEach((c,k)=>{const e=els[c];put(e,W/2-cw/2,-ch*1.6,500+k);e.classList.add('up');e.style.opacity=0;acc(e,false,'')});
     els.forEach((e,c)=>e.classList.toggle('sel',sel!=null&&c===(sel<0?last(s.w):s.b[sel])));
-    if(K.view===N)K.info(g==='tri'?'One up or one down':`Pairs that make 13, pass ${s.pass} of 3`);b$('undo').disabled=!hist.length||done;b$('hint').disabled=done;status();
+    if(K.view===N)K.info(g==='tri'?'One up or one down':`Pairs that make 13, pass ${s.pass} of 3`);b$('undo').disabled=!hist.length||done;b$('hint').disabled=done||sv().difficulty===3;status();
   }
   const acc=(e,on,l)=>{e.setAttribute('role',on?'button':'img');on?e.tabIndex=0:e.removeAttribute('tabindex');e.setAttribute('aria-label',l)};
   const status=()=>{const left=s.b.filter(x=>x!=null).length;V.querySelector('.status').textContent=`${txt?txt+' ':''}${left} ${left===1?'card':'cards'} left, ${s.s.length} in the stock.`};
-  const keep=()=>{sv().now=done?null:{order,s,mv,ok};K.save()},unglow=()=>B.querySelectorAll('.glow').forEach(e=>e.classList.remove('glow'));
+  const keep=()=>{sv().now=done?null:{order,s,mv,ok,au:coach.played};K.save()},coach=NightDeals.coach(V,B,b$),unglow=coach.hide;let route=new Map();
   function commit(f){hist.push(dup(s));if(!mv)sv().p=(sv().p||0)+1;mv++;txt='';sel=null;unglow();f();render();keep();if(clear(s))win();else if(!E.moves(s).length&&!E.can(s)){txt='No moves left. Undo or deal again.';status();stuck=true;snd.pack();FX.shake(B,6)}}
   const stock=()=>{if(done||!E.can(s))return;commit(()=>E.turn(s));snd.card()};
   const play=m=>{const cs=m.map(i=>i<0?last(s.w):s.b[i]);cs.forEach(c=>{if(g==='pyr')FX.burst(els[c],16,['#ffb52e','#fff','#ff8a1f'],.8)});commit(()=>E.play(s,m));snd.card();
@@ -56,17 +53,43 @@ function peaks(g,X){
     if(g==='tri'){if(w)return;return E.near(c,last(s.w))?play([i]):FX.shake(els[c].firstChild,5)}
     const me=w?-1:i;if(vl(c)===13)return play([me]);if(sel===me){sel=null;return render()}if(sel!=null){const o=sel<0?last(s.w):s.b[sel];if(vl(o)+vl(c)===13)return play([sel,me])}sel=me;snd.chip();render()}
   B.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)tap(+c.dataset.c);else if(e.target===slot)stock()});B.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();tap(+e.target.dataset.c)}});
-  function win(){done=true;const v=sv(),pay=1000+s.s.length*50;v.w=(v.w||0)+1;if(!v.few||mv<v.few)v.few=mv;K.S.chips+=pay;txt=`You cleared it! ${fmt(pay)} play chips added.`;keep();render();snd.win();FX.win(pay,pay/8,B);K.over(N,true)}
+  function win(){K.daily?.beforeScore();done=true;const v=sv(),own=coach.own(mv),pay=Math.round((1000+s.s.length*50)*own),mine=own>=.5;if(mine){v.w=(v.w||0)+1;if(!v.few||mv<v.few)v.few=mv}K.S.chips+=pay;txt=own===1?`You cleared it! ${fmt(pay)} play chips added.`:`Cleared with help. ${fmt(pay)} play chips for the moves you made yourself.`;keep();render();snd.win();if(pay)FX.win(pay,pay/8,B);K.over(N,mine||null)}
   let stuck=false; // a dead end only counts as a loss when the player gives up on the deal
-  function begin(o,f){if(stuck){stuck=false;K.over(N,false)}order=o;ok=f;s=E.start(o);hist=[];mv=0;done=false;sel=null;txt=ok?'This deal can be won.':'';unglow();if(!K.still&&B.clientWidth){els.forEach(e=>{e.style.transition='none';put(e,B.clientWidth/2-cw/2,B.clientHeight,1);e.classList.remove('up')});B.offsetWidth;els.forEach(e=>e.style.transition='');s.b.forEach((c,i)=>els[c].style.transitionDelay=i*24+'ms');setTimeout(()=>els.forEach(e=>e.style.transitionDelay=''),1100);[0,120,240,360].forEach(t=>setTimeout(snd.card,t))}render();keep()}
-  const shuf=()=>{const d=Array.from({length:52},(_,i)=>i);for(let i=51;i>0;i--){const j=K.rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d},fresh=()=>{const f=fair(shuf,g);begin(f.d,f.ok)};
+  function begin(o,f){if(stuck){stuck=false;K.over(N,false)}order=o;route=NightDeals.load(g,E,o);ok=route.size>0;s=E.start(o);hist=[];mv=0;coach.played=0;done=false;sel=null;txt=ok?'This deal can be won.':'';unglow();if(!K.still&&B.clientWidth){els.forEach(e=>{e.style.transition='none';put(e,B.clientWidth/2-cw/2,B.clientHeight,1);e.classList.remove('up')});B.offsetWidth;els.forEach(e=>e.style.transition='');s.b.forEach((c,i)=>els[c].style.transitionDelay=i*24+'ms');setTimeout(()=>els.forEach(e=>e.style.transitionDelay=''),1100);[0,120,240,360].forEach(t=>setTimeout(snd.card,t))}render();keep()}
+  const fresh=()=>begin(NightDeals.fresh(g,E,order,K.rnd,sv().difficulty===1),true)
   b$('undo').onclick=()=>{if(!hist.length||done)return;stuck=false;s=hist.pop();sel=null;txt='';mv++;unglow();snd.card();render();keep()};
-  b$('hint').onclick=()=>{unglow();const m=E.moves(s)[0];if(m){m.forEach(i=>{const e=els[i<0?last(s.w):s.b[i]];e.classList.add('glow');FX.stars(e,4,26)});txt='Try the glowing '+(m.length>1?'pair.':'card.')}else if(E.can(s)){(s.s.length?els[last(s.s)]:slot).classList.add('glow');txt='Turn the stock.'}else txt='No moves left. Try undo.';status()};
-  b$('new').onclick=fresh;b$('again').onclick=()=>begin(order,ok);const ro=new ResizeObserver(render);ro.observe(B);const id=a=>`#v-${N} [data-a=${a}]`;
-  K.games[N]={title:X.title,reset(){stuck=false},show(){const o=sv().now;if(!s){const all=o&&Array.isArray(o.order)&&Array.isArray(o.s?.b)&&o.s.b.length===28&&Array.isArray(o.s.s)&&Array.isArray(o.s.w)?[...o.s.b.filter(x=>x!=null),...o.s.s,...o.s.w]:[];if(all.length&&o.order.length===52&&new Set(all).size===all.length&&all.every(c=>Number.isInteger(c)&&c>=0&&c<52)){({order,s,mv,ok}=o)}else fresh()}render()},reset(){s=null;done=false},keys:{z:id('undo'),u:id('undo'),h:id('hint'),d:`#v-${N} [data-stock]`,n:id('new')},
-    setup(){const b=K.dlg(X.title,'<p>Dealing again ends the game on the board.</p><button class="cta">Deal a new game</button>');b.querySelector('.cta').onclick=()=>{$('#gd').close();fresh()}},
+  b$('hint').onclick=()=>{
+    if(done||sv().difficulty===3)return
+    unglow()
+    const state=NightDeals.key(s),step=route.get(state),title=step?'Winning route':'Suggested move'
+    if(!step){
+      const j=hist.findLastIndex(z=>route.has(NightDeals.key(z)))
+      if(j>=0)return coach.show('Return to the winning route','Go back to the last verified position.',()=>{
+        if(done||state!==NightDeals.key(s))return
+        mv+=hist.length-j;s=hist[j];hist.length=j;stuck=false;sel=null;txt='';render();keep();b$('hint').click()
+      },'Undo '+(hist.length-j))
+    }
+    const m=step||E.moves(s)[0]
+    if(m?.length){
+      const cards=m.map(i=>i<0?last(s.w):s.b[i])
+      cards.forEach(c=>els[c].classList.add('glow'))
+      const desc=g==='tri'?'Move '+nm(cards[0])+' onto '+nm(last(s.w))+'.':m.length===1?'Remove the king on its own.':'Pair '+cards.map(nm).join(' and ')+' to make 13.'
+      coach.show(title,desc,()=>{if(!done&&NightDeals.key(s)===state)play(m)})
+    }else if(E.can(s)){
+      ;(s.s.length?els[last(s.s)]:slot).classList.add('glow')
+      coach.show(title,s.s.length?'Draw the next stock card.':'Recycle the waste for another pass.',()=>{if(NightDeals.key(s)===state)stock()},'Turn stock')
+    }else coach.show('No moves left','Undo or restart this deal.')
+  }
+
+  b$('new').onclick=()=>K.games[N].setup();b$('again').onclick=()=>begin(order,ok);const ro=new ResizeObserver(render);ro.observe(B);const id=a=>`#v-${N} [data-a=${a}]`;
+  K.games[N]={title:X.title,show(){const o=sv().now;if(!s){const all=o&&Array.isArray(o.order)&&Array.isArray(o.s?.b)&&o.s.b.length===28&&Array.isArray(o.s.s)&&Array.isArray(o.s.w)?[...o.s.b.filter(x=>x!=null),...o.s.s,...o.s.w]:[];if(all.length&&o.order.length===52&&new Set(all).size===all.length&&all.every(c=>Number.isInteger(c)&&c>=0&&c<52)){({order,s,mv,ok}=o);coach.played=Math.max(0,+o.au||0);route=NightDeals.load(g,E,order);ok=route.size>0;unglow()}else fresh()}render()},reset(){s=null;done=false;stuck=false},keys:{z:id('undo'),u:id('undo'),h:id('hint'),d:`#v-${N} [data-stock]`,n:id('new')},
+    setup(){
+      const modes=[[1,'Easy','Short route'],[2,'Normal','Full route'],[3,'Hard','No hints']]
+      const b=K.dlg(X.title,`<fieldset><legend>Difficulty</legend>${K.opts('difficulty',modes,[1,3].includes(sv().difficulty)?sv().difficulty:2)}</fieldset><p>Dealing again replaces the current board. All new layouts have a verified solution.</p><button class="cta">Deal a new game</button>`)
+      b.querySelector('.cta').onclick=()=>{sv().difficulty=+b.querySelector('[name=difficulty]:checked').value;$('#gd').close();fresh()}
+    },
     stats(){const v=sv();K.dlg(X.title+' stats',K.grid([['Games played',fmt(v.p||0)],['Games won',fmt(v.w||0)],['Win rate',(v.p?Math.round((v.w||0)/v.p*100):0)+'%'],['Fewest moves',v.few?fmt(v.few):'None yet']]))},
-    rules(){K.dlg(X.title,`<ul>${X.rules.map(x=>`<li>${x}</li>`).join('')}<li>When the game says a deal can be won, the computer has already solved it.</li><li>Clearing the board pays 1,000 play chips, plus 50 for every card left in the stock.</li></ul><h3>Keyboard</h3><p>D turn the stock, Z undo, H hint, N new deal.</p>`)}};
+    rules(){K.dlg(X.title,`<ul>${X.rules.map(x=>`<li>${x}</li>`).join('')}<li>Each new deal has a winning route. Hard disables hints.</li><li>Clearing the board pays 1,000 play chips, plus 50 for every card left in the stock.</li></ul><h3>Keyboard</h3><p>D turn the stock, Z undo, H hint, N new deal.</p>`)}};
 }
 peaks('pyr',{id:'pyramid',title:'Pyramid',bg:['#c65a12','#6b2408'],rules:['Remove pairs of cards that add up to 13. Ace is 1, jack 11, queen 12. A king is 13 and goes on its own.','Only cards with nothing on top of them can be used. The top card of the open pile can be used too.','Tap the stock to turn a card. You can go through it three times.','Clear the whole pyramid to win.']});
 peaks('tri',{id:'tripeaks',title:'TriPeaks',bg:['#2f8f3a','#0d4a2c'],rules:['Clear the three peaks. Take any uncovered card that is one higher or one lower than the open card.','Kings and aces connect, so you can go round the corner.','If nothing fits, tap the stock for a new open card. You go through it once.','Long runs without using the stock sound better and better.']});

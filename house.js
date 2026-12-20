@@ -1,7 +1,7 @@
 {
 /*ENGINE*/
 const bv=c=>c.r===14?1:c.r>9?0:c.r,bt=a=>a.reduce((t,c)=>t+bv(c),0)%10,lo=c=>c.r===14?1:c.r;
-function shoe(n,sh){let d=[];for(let k=0;k<n;k++)d=d.concat(sh());for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function shoe(n,sh){let d=[];for(let k=0;k<n;k++)d=d.concat(sh());for(let i=d.length-1;i>0;i--){const j=globalThis.K?.rnd?.(i+1)??Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 function baccarat(d){const p=[d.pop()],b=[d.pop()];p.push(d.pop());b.push(d.pop());
   if(bt(p)<8&&bt(b)<8){let x=null;if(bt(p)<6){x=d.pop();p.push(x)}const t=bt(b);
     if(x===null?t<6:(v=>t<3||t===3&&v!==8||t===4&&v>1&&v<8||t===5&&v>3&&v<8||t===6&&v>5&&v<8)(bv(x)))b.push(d.pop())}
@@ -20,7 +20,8 @@ const PP=[0,1,4,6,30,40],AB=[0,0,0,1,4,5];
 function pay3(B,me,dl,play){const r={},x=ev3(me),y=ev3(dl),k=x>>12;if(B.pair)r.pair=PP[k]?B.pair*(PP[k]+1):0;
   if(!play){r.ante=0;return r}const bonus=AB[k]*B.ante,q=y>=12*256;r.ante=bonus+(!q?B.ante*3:x>y?B.ante*4:x===y?B.ante*2:0);return r} // ante and play together
 const hl=r=>r===2?[['hi','Higher',12],['eq','Same',1]]:r===14?[['lo','Lower',12],['eq','Same',1]]:[['hi','Higher or same',15-r],['lo','Lower or same',r-1]];
-const hlx=k=>Math.floor(.97*13/k*100)/100,hlok=(g,a,b,r)=>g==='eq'?b===r:r===2||r===14?(g==='hi'?b>r:b<r):g==='hi'?b>=r:b<=r;
+const hlx=(k,total=13)=>Math.max(1,Math.floor(97*total/k)/100),hlok=(g,a,b,r)=>g==='eq'?b===r:r===2||r===14?(g==='hi'?b>r:b<r):g==='hi'?b>=r:b<=r;
+function odds(r,deck){return hl(r).map(([k,t])=>[k,t,deck.filter(c=>hlok(k,0,c.r,r)).length]).filter(x=>x[2])}
 /*END*/
 const{$,fmt,sleep,snd,rnd}=K,css=document.createElement('style');css.textContent=`
 .hs{overflow-y:auto;overflow-x:clip;padding:clamp(10px,2vh,22px) 12px;display:grid}
@@ -72,7 +73,7 @@ function house(o){
     const t=sum();if(phase!=='bet'||!t||t>S().chips||o.need&&!B[o.need])return;tidy();used=true;phase='play';const my=rid;S().chips-=t;ctx.put=live=t;K.save();msg('');render();
     Object.keys(B).slice(0,8).forEach((k,i)=>K.fly('fly',q('.status'),name(k),330,i*40,V.querySelector('.hs')));
     let g;try{g=await o.play(ctx)}catch(e){if(e===GONE)return;throw e}if(my!==rid)return;let got=0;for(const k in g.ret)got+=Math.floor(g.ret[k]);
-    S().chips+=got;live=0;const net=got-ctx.put,s=S().hg[id]??={};s.n=(s.n||0)+1;if(net>0)s.w=(s.w||0)+1;s.net=(s.net||0)+net;s.big=Math.max(s.big||0,net);K.save();
+    K.daily?.beforeScore();S().chips+=got;live=0;const net=got-ctx.put,s=S().hg[id]??={};s.n=(s.n||0)+1;if(net>0)s.w=(s.w||0)+1;s.net=(s.net||0)+net;s.big=Math.max(s.big||0,net);K.save();
     spots.forEach(e=>{const k=e.dataset.s;if(g.hit?.includes(k)||g.ret[k]>B[k])e.classList.add('won');else if(B[k]&&!g.ret[k])e.classList.add('lost')});
     msg(g.msg,`${g.sub?g.sub+' ':''}${net>0?`You win ${fmt(net)}.`:net<0?`You lose ${fmt(-net)}.`:'Your bet comes back.'}`);
     if(net>0){snd.win();FX.win(net,ctx.put/2,q('.play'));Object.keys(g.ret).filter(k=>g.ret[k]>0).slice(0,6).forEach((k,i)=>K.fly('fly',name(k)||q('.play'),q('.status'),520,i*70,V.querySelector('.hs')))}else if(net<0){snd.lose();FX.shake(q('.play'),6);FX.floaty(q('.hmsg'),'-'+fmt(-net),false)}
@@ -130,7 +131,7 @@ house({id:'roulette',title:'Roulette',bg:['#1b7d49','#0a4526'],start:'Place your
 house({id:'three-card',title:'Three card poker',bg:['#6f48c2','#3c1f7a'],start:'Ante up',info:'Dealer needs queen high',html:side('you','You')+side('dealer','Dealer'),need:'ante',
   spots:[['ante','Ante','needed to play'],['pair','Pair plus','pays up to 40 to 1']],clear:wipe,
   rules:['Bet the ante and get three cards. Then play, which costs one more ante, or fold and lose it.','The dealer needs queen high or better. If not, the ante pays 1 to 1 and your play bet comes back.','If the dealer qualifies, the better hand wins 1 to 1 on both bets. Equal hands get both back.','With three cards a straight beats a flush. Order: straight flush, three of a kind, straight, flush, pair, high card.','Ante bonus when you play: straight 1 to 1, three of a kind 4 to 1, straight flush 5 to 1.','Pair plus looks only at your cards: pair 1, flush 4, straight 6, three of a kind 30, straight flush 40 to 1.'],
-  async play(c){const d=K.shuffle(),me=d.splice(-3),dl=d.splice(-3),e=[];for(let i=0;i<3;i++){await c.card(box('you'),me[i]);e.push(await c.card(box('dealer'),dl[i],false))}sm(c,'you',N3[ev3(me)>>12]);const A=c.bets.ante,x=ev3(me);
+  async play(c){const d=K.shuffle(),me=[],dl=[];for(let i=0;i<3;i++){me.push(d.pop());dl.push(d.pop())}const e=[];for(let i=0;i<3;i++){await c.card(box('you'),me[i]);e.push(await c.card(box('dealer'),dl[i],false))}sm(c,'you',N3[ev3(me)>>12]);const A=c.bets.ante,x=ev3(me);
     let k;do k=await c.choose([['fold','Fold','lose the ante'],['play','Play',fmt(A),'gold',c.left()<A]],c.left()<A?'You don’t have the chips to play on. Folding is all that is left.':x>=12*256+6*16+4?'Good enough to play: queen, six, four or better.':'Below queen, six, four. Folding is the safer move.');while(k==='play'&&!c.extra(A)); // the chips may have gone elsewhere since the buttons were drawn
     await c.wait(200);for(const y of e){c.flip(y);await c.wait(280)}sm(c,'dealer',N3[ev3(dl)>>12]);await c.wait(500);const y=ev3(dl),q=y>=12*256;
     if(k==='play')lit(c,!q||x>y?'you':x<y?'dealer':'you');return{ret:pay3(c.bets,me,dl,k==='play'),msg:k==='fold'?'You folded':!q?'Dealer doesn\'t qualify':x>y?'You win':x===y?'Equal hands':'Dealer wins',tag:k==='fold'?['F','#555']:!q||x>y?['W','#14863f']:x===y?['=','#c98a00']:['L','#c4122f']}}});
@@ -146,11 +147,12 @@ house({id:'video-poker',title:'Video poker',bg:['#2c6ed6','#12377f'],start:'Jack
 
 house({id:'hi-lo',title:'Hi-lo',bg:['#d4226b','#7d0c3c'],start:'How high can you climb?',info:'Aces high, cash out any time',go:'Start',html:side('was','Last card')+side('now','Now')+`<div style="text-align:center"><div class="ladder">x1</div><span>your multiplier</span></div>`,
   spots:[['bet','Your bet','grows with every right guess']],clear(c){wipe(c);c.q('.ladder').textContent='x1'},
-  rules:['A card is turned up. Guess if the next one will be higher or lower.','Each right guess multiplies your bet. Riskier guesses multiply it more. A wrong guess loses everything.','An equal card counts as right, except on a 2 or an ace, where "same" is its own bet.','Aces are high. Every card comes from a fresh deck, so the odds never change.','Cash out any time after your first right guess. The climb stops at 1,000 times your bet.'],
-  async play(c){let x=1,n=0,cur=K.DECK[rnd(52)];await c.card(box('now'),cur);for(;;){
-      const o=hl(cur.r).map(([k,t,f],i)=>[k,t,`x${hlx(f)} (${Math.round(f/13*100)}%)`,i?'pink':'white']);if(n)o.push(['cash','Cash out',fmt(Math.floor(c.bets.bet*x)),'gold']);
+  rules:['A card is turned up. Guess if the next one will be higher or lower.','Each right guess multiplies your bet. Riskier guesses multiply it more. A wrong guess loses everything.','An equal card counts as right, except on a 2 or an ace, where "same" is its own bet.','Aces are high. One shuffled deck per climb. The odds count the remaining cards. The multiplier includes a 3% margin before rounding, with a minimum of 1×.','Cash out any time after your first right guess. The climb stops at 1,000 times your bet.'],
+  async play(c){const deck=K.shuffle();let x=1,n=0,cur=deck.pop();await c.card(box('now'),cur);for(;;){
+      const total=deck.length,choices=odds(cur.r,deck)
+      const o=choices.map(([k,t,f],i)=>[k,t,`x${hlx(f,total)} (${(f/total*100).toFixed(1)}%)`,i?'pink':'white']);if(n)o.push(['cash','Cash out',fmt(Math.floor(c.bets.bet*x)),'gold']);
       const k=await c.choose(o,n?`${n} right so far.`:'Higher or lower?');if(k==='cash')return{ret:{bet:c.bets.bet*x},msg:`Cashed out at x${+x.toFixed(2)}`,tag:['x'+(+x.toFixed(1)),'#14863f']};
-      const f=hl(cur.r).find(y=>y[0]===k)[2],nx=K.DECK[rnd(52)];c.q(box('was')).innerHTML='';c.q(box('was')).append(...c.q(box('now')).childNodes);const e=await c.card(box('now'),nx,false);await c.wait(250);c.flip(e);await c.wait(550);
+      const f=choices.find(y=>y[0]===k)[2],nx=deck.pop();c.q(box('was')).innerHTML='';c.q(box('was')).append(...c.q(box('now')).childNodes);const e=await c.card(box('now'),nx,false);await c.wait(250);c.flip(e);await c.wait(550);
       if(!hlok(k,0,nx.r,cur.r)){FX.shake(c.q('[data-x=now]'),10);return{ret:{bet:0},msg:`Wrong after ${n} right`,tag:[n,'#c4122f']}}
-      n++;x=Math.min(1000,x*hlx(f));const l=c.q('.ladder');l.textContent='x'+(+x.toFixed(2));FX.pop(l);FX.burst(l,12+n*5);FX.stars(l,n+3);K.tone(440*2**(Math.min(n,20)/12),.18);cur=nx;if(x>=1000)return{ret:{bet:c.bets.bet*1000},msg:'Top of the ladder!',tag:['1000','#c98a00']}}}});
+      n++;x=Math.min(1000,x*hlx(f,total));const l=c.q('.ladder');l.textContent='x'+(+x.toFixed(2));FX.pop(l);FX.burst(l,12+n*5);FX.stars(l,n+3);K.tone(440*2**(Math.min(n,20)/12),.18);cur=nx;if(!deck.length)return{ret:{bet:c.bets.bet*x},msg:'Deck cleared!',tag:['52','#14863f']};if(x>=1000)return{ret:{bet:c.bets.bet*1000},msg:'Top of the ladder!',tag:['1000','#c98a00']}}}});
 }
