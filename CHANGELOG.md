@@ -1,5 +1,10 @@
 # Changes
 
+## 4.3.0 (21 December 2026)
+- Super Tic Tac Toe: nine boards in one, where your square sends the other player to a board. Play Bunty, Meera, Nani or a friend on the same phone.
+- Light the Diyas opens all 120 levels from the start, in a grid with your stars, and has a Next level button after a win. Before, only levels you had reached were listed, so a new player saw just one.
+- The rangoli on the table starts from the whole opening pot, so it no longer opens half in bloom.
+
 ## 4.2.0 (21 December 2026)
 - A dealer stands behind Teen Patti, poker, rummy, call break and blackjack, shuffles and deals every card, and talks a little. Tap the dealer, or Dealer on the home page, to change the name and face.
 - The rangoli on the cloth lights up petal by petal as the pot grows, lights chase round the rim while cards are dealt, a soft spotlight points at whoever is to play, and a win leaves marigold petals on the table. Tap the cloth to play with it.

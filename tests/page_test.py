@@ -513,7 +513,7 @@ def diya_levels_unlock_and_stars_pay_once():
         for _ in range(20):
             if 'All lit' in q.inner_text('#v-lights .status'): return
             q.evaluate("(()=>{document.querySelector('#v-lights [data-a=hint]').click();document.querySelector('#v-lights .tip').click()})()")
-    solve(); same(q.evaluate('K.S.chips'),20600,'one star with hints'); q.wait_for_timeout(500); q.click('#gd .sub'); solve(); same(q.evaluate('K.S.chips'),20600,'no second pay'); q.wait_for_timeout(500); q.click('#gd .cta'); assert 'Level 2' in q.inner_text('#v-lights .status'); q.evaluate("K.games.lights.setup()"); same(q.locator('#gd option').count(),2); same(q.errs,[])
+    solve(); same(q.evaluate('K.S.chips'),20600,'one star with hints'); q.wait_for_timeout(500); q.click('#gd .sub'); solve(); same(q.evaluate('K.S.chips'),20600,'no second pay'); q.wait_for_timeout(500); q.click('#gd .cta'); assert 'Level 2' in q.inner_text('#v-lights .status'); q.evaluate("K.games.lights.setup()"); same(q.locator('#gd .lvg input').count(),120); q.check('#gd .lvg input[value="37"]',force=True); q.click('#gd .cta'); assert 'Level 37' in q.inner_text('#v-lights .status'); same(q.errs,[])
 @test
 def damaged_records_do_not_break_the_new_games():
     for bad in ([1],5,{'four':3,'lines':{'lv':99},'slide':{'pic':'constructor','lv':'x','b3':-4},'mines':{'b0':'z'},'lights':{'top':1e9,'s3':7}}):
@@ -529,7 +529,7 @@ def pairs_pay_by_moves_but_not_for_a_replay():
 def new_games_fit_every_screen():
     for w,h in ((360,620),(390,780),(740,360),(1366,768)):
         q=page({'mg':{'mines':{'lv':2},'slide':{'lv':2},'lights':{'top':40}}},w=w,h=h,still=True)
-        for g in ('four','lines','slide','mines','lights','pairs'):
+        for g in ('four','lines','ultimate','slide','mines','lights','pairs'):
             q.evaluate(f"K.show('{g}')"); q.wait_for_timeout(120); r=q.evaluate("g=>{const v=document.querySelector('#v-'+g),b=v.querySelector('.bd,#np-grid').getBoundingClientRect(),f=v.querySelector('footer')?.getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect().bottom;return[b.left>=-1&&b.right<=innerWidth+1&&b.top>=h-1,!f||b.right<=f.left+1||b.bottom<=f.top+13,b.width>=150]}",g); same(r,[True,True,True],f'{g} {w}x{h}')
         same(q.errs,[])
 
@@ -556,13 +556,28 @@ def the_dealer_never_covers_a_player():
         same(q.errs,[])
 @test
 def cards_leave_the_dealers_hands_and_the_rangoli_fills_with_the_pot():
-    q=page({'chips':200000}); q.evaluate("K.show('teen-patti')"); q.evaluate("window.__f=0;const d=K.dealt;K.dealt=(...a)=>{window.__f++;d(...a)};document.querySelector('#l-go').click()"); q.wait_for_timeout(4500); same(q.evaluate('__f'),15); a=q.evaluate("document.querySelectorAll('#stage .pt.on').length"); assert 1<=a<=8,a
+    q=page({'chips':200000}); q.evaluate("K.show('teen-patti')"); q.evaluate("window.__f=0;const d=K.dealt;K.dealt=(...a)=>{window.__f++;d(...a)};document.querySelector('#l-go').click()"); q.wait_for_function('__f>=15',timeout=12000); q.wait_for_timeout(600); same(q.evaluate('__f'),15); a=q.evaluate("document.querySelectorAll('#stage .pt.on').length"); assert 1<=a<=8,a
     for _ in range(14):
         if q.locator('#b-raise:not([disabled]):visible').count(): q.click('#b-raise')
         elif q.locator('#b-next:visible').count(): break
         q.wait_for_timeout(450)
         if q.evaluate("document.querySelectorAll('#stage .pt.on').length")>a+3: break
     assert q.evaluate("document.querySelectorAll('#stage .pt.on').length")>a, 'more petals for a bigger pot'; same(q.errs,[])
+
+@test
+def super_tic_tac_toe_sends_you_to_the_right_board_and_pays():
+    q=page({'chips':20000,'mg':{'ultimate':{'lv':0}}},still=True); q.evaluate("K.show('ultimate')"); q.wait_for_timeout(100)
+    q.click('#v-ultimate [data-m="38"]'); q.wait_for_timeout(1500); assert q.evaluate("document.querySelector('#v-ultimate .sb.go')!==null")
+    for _ in range(60):
+        if q.inner_text('#v-ultimate [data-a=new]')=='Play again': break
+        q.evaluate("(()=>{const h=document.querySelector('#v-ultimate [data-a=hint]');if(h.disabled)return;h.click();document.querySelector('#v-ultimate .tip').click()})()"); q.wait_for_timeout(900)
+    assert 'win' in q.inner_text('#v-ultimate .status').lower() or 'draw' in q.inner_text('#v-ultimate .status').lower()
+    s=q.evaluate('K.S.mg.ultimate'); assert s.get('n')==1; same(q.errs,[])
+@test
+def super_tic_tac_toe_with_a_friend():
+    q=page({'chips':20000,'mg':{'ultimate':{'two':1}}},still=True); q.evaluate("K.show('ultimate')")
+    for m in (40,36,4,37,13,38): q.click(f'#v-ultimate [data-m="{m}"]')
+    same(q.evaluate("document.querySelectorAll('#v-ultimate .big svg').length"),1); same(q.evaluate('K.S.chips'),20000); q.click('#v-ultimate [data-a=undo]'); same(q.evaluate("document.querySelectorAll('#v-ultimate .big svg').length"),0); same(q.errs,[])
 
 bad = 0
 for f in tests:

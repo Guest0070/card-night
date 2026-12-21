@@ -24,7 +24,7 @@ Teen Patti, poker, rummy and call break work on separate phones or browsers. Eac
 - **Over the internet:** open Play with friends on the website or in the app, host a table and share the code. Game messages pass through a small relay (`card-night-relay/`, a Cloudflare Worker), so it works across different networks, mobile data included. If the relay is down, the devices try to connect to each other directly.
 - **In the Android app:** host on the same Wi-Fi or a phone hotspot with no internet. Friends scan the QR code and can join from any browser.
 
-The Android app is in `card-night-android/`, written in Rust. [Download the APK](https://guest0070.github.io/card-night/download/card-night-4.2.0.apk) (Android 7.0 or newer).
+The Android app is in `card-night-android/`, written in Rust. [Download the APK](https://guest0070.github.io/card-night/download/card-night-4.3.0.apk) (Android 7.0 or newer).
 
 Open the file on your phone, allow installs from your browser when Android asks, then tap Install. It has not been tested on a real phone yet, so please open an issue if something breaks.
 
@@ -54,7 +54,7 @@ Chips, stats and unfinished games are saved in the browser you play in.
 | `peaks.js` | Pyramid, TriPeaks |
 | `arcade.js` | Bubble pop, Jewels, Gem drop, Gravity blocks |
 | `puzzle.js` | Sudoku, Mahjong 3D |
-| `mini.js` | Four in a Row, Tic Tac Toe, Sliding Tiles, Minefield, Light the Diyas |
+| `mini.js` | Four in a Row, Tic Tac Toe, Super Tic Tac Toe, Sliding Tiles, Minefield, Light the Diyas |
 | `night-plus.js` | Memory pairs, game search, favourites, recent games |
 | `deals.js` | Solitaire deals with a checked solution, and the hint coach |
 | `saves.js` | Saved games: six slots, export, import |

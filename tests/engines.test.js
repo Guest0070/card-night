@@ -132,3 +132,13 @@ test('poker: friends stay when you raise, not only when you call', () => {
   for (const [blinds, least] of [[0, 3.3], [3, 2.8], [5, 2.7], [8, 2.4], [15, 1.5]]) { const r = table(site, blinds, 'social'); assert.ok(r.seen > least, `raise to ${blinds}: ${r.seen} of 4 at the flop`); assert.ok(r.fold < .4, `${(r.fold * 100).toFixed(0)}% fold to a flop bet`); assert.ok(r.empty < .09); }
   const f = [table(site, 8, 'sticky').seen, table(site, 8, 'social').seen, table(site, 8, 'classic').seen]; assert.ok(f[0] > f[2] + .8 && f[1] > f[2] + .6, String(f));
 });
+
+test('super tic tac toe: moves follow the sending rule, and stronger opponents win more', () => {
+  const E = engine('mini.js', 'uNew,uMoves,uDo,uUndo,uWon,uBot'), s = E.uNew();
+  E.uDo(s, 4 * 9 + 2, 1); assert.deepEqual(E.uMoves(s), [18, 19, 20, 21, 22, 23, 24, 25, 26]);
+  for (const c of [0, 1, 2]) s.b[18 + c] = 2; s.w[2] = 2; s.nx = 2; assert.equal(E.uMoves(s).length, 81 - 1 - 9, 'a decided board sends you anywhere');
+  const t = E.uNew(), u = E.uDo(t, 40, 1); E.uUndo(t, u); assert.deepEqual(t, E.uNew());
+  const game = (a, b) => { const g = E.uNew(); let p = 1; for (let k = 0; k < 81; k++) { const m = E.uBot(g, p, p === 1 ? a : b); assert.ok(E.uMoves(g).includes(m)); E.uDo(g, m, p); const r = E.uWon(g); if (r) return r; p = 3 - p; } return 3; };
+  let w = 0; for (let i = 0; i < 6; i++) w += game(0, 1) === 2; assert.ok(w >= 4, `normal beat easy ${w} of 6`);
+  let h = 0; for (let i = 0; i < 2; i++) h += game(1, 2) === 2; assert.ok(h >= 1, 'hard beats normal');
+});
