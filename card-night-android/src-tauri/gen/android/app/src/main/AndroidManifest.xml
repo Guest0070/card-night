@@ -3,6 +3,8 @@
     <!-- Only for playing together: the host phone serves the game to the local
          network, and guests connect to it. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A short buzz on your turn and on a win, while the sound is on. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

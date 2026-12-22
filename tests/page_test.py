@@ -231,7 +231,7 @@ def save_manager():
     q=page(still=True)
     q.set_default_timeout(6000)
     q.evaluate("K.show('home')")
-    q.click('#vopen'); q.click('#vnew')
+    q.evaluate("K.show('home')"); q.click('#m-more'); q.click('#more button:has-text("Saved games")'); q.click('#vnew')
     q.fill('#vform [name=name]','First <save>')
     q.fill('#vform [name=chips]','123456')
     q.fill('#vform [name=won]','5')
@@ -302,6 +302,7 @@ def solo_levels():
         q=page(w=360,h=740,still=True)
         q.set_default_timeout(7000)
         q.evaluate("g=>K.show(g)",g)
+        q.click('dialog[open] .qs button')
         q.locator('dialog[open] input[name=level][value=hard]').click()
         if key=='pk':
             q.locator('dialog[open] input[name=style][value=sticky]').click()
@@ -578,6 +579,45 @@ def super_tic_tac_toe_with_a_friend():
     q=page({'chips':20000,'mg':{'ultimate':{'two':1}}},still=True); q.evaluate("K.show('ultimate')")
     for m in (40,36,4,37,13,38): q.click(f'#v-ultimate [data-m="{m}"]')
     same(q.evaluate("document.querySelectorAll('#v-ultimate .big svg').length"),1); same(q.evaluate('K.S.chips'),20000); q.click('#v-ultimate [data-a=undo]'); same(q.evaluate("document.querySelectorAll('#v-ultimate .big svg').length"),0); same(q.errs,[])
+
+@test
+def the_phone_menu_has_everything_and_favourites_work():
+    q=page({'chips':200000}); q.evaluate("K.show('sudoku')"); q.click('#m-more'); t=q.inner_text('#more')
+    for w in ('How to play','Settings','Stats','Add to favourites','Sound'): assert w in t,w
+    q.click('#more button:has-text("Add to favourites")'); q.click('#m-more'); assert 'Remove from favourites' in q.inner_text('#more'); q.click('#more button:has-text("Stats")'); assert q.locator('#gd[open]').count(); q.evaluate("document.querySelector('#gd').close();K.show('home')"); q.click('#np-fav'); assert 'Sudoku' in q.inner_text('#np-links'); same(q.errs,[])
+@test
+def games_start_with_one_tap_and_settings_open_in_full():
+    q=page({'chips':200000})
+    for g in ('teen-patti','poker','rummy','callbreak'):
+        q.evaluate(f"K.show('{g}')"); q.wait_for_timeout(200); same(q.locator('dialog[open] fieldset:visible').count(),0,g); q.click('dialog[open] .qs button'); assert q.locator('dialog[open] fieldset:visible').count()>=3,g; q.evaluate("document.querySelector('dialog[open]').close()")
+        q.evaluate("K.show('home')"); q.evaluate(f"K.show('{g}')"); q.wait_for_timeout(200); q.click('dialog[open] .cta'); q.wait_for_timeout(300); same(q.locator('dialog[open]').count(),0,g); q.click('#m-more'); q.click('#more button:has-text("Settings")'); q.wait_for_timeout(200); assert q.locator('dialog[open] fieldset:visible').count()>=3,g; q.evaluate("document.querySelector('dialog[open]').close()")
+    same(q.errs,[])
+@test
+def tapping_the_table_hurries_without_losing_chips():
+    for g,b,n in (('poker','#k-call','#k-next'),('teen-patti','#b-bet','#b-next')):
+        q=page({'chips':200000}); q.evaluate(f"K.show('{g}')"); q.wait_for_timeout(200); q.click('dialog[open] .cta'); done=0
+        for _ in range(900):
+            q.mouse.click(195,360); q.wait_for_timeout(25)
+            if q.evaluate(f"(()=>{{const n=document.querySelector('{n}'),b=document.querySelector('{b}');if(n.offsetParent&&!n.disabled){{n.click();return 1}}const x=document.querySelector('#b-no');if(x.offsetParent)x.click();else if(b.offsetParent&&!b.disabled)b.click();return 0}})()"): done+=1
+            if done>=4: break
+        assert done>=4,f'{g} got stuck after {done} hands'; assert q.evaluate("[K.S.chips,K.S.pk.stack||0,K.S.play].every(x=>Number.isInteger(x)&&x>=0)"); same(q.errs,[],g)
+
+@test
+def dealt_cards_land_in_place_and_nothing_is_left_flying():
+    for g,m,n in (('poker','#k-mine',2),('teen-patti','#mine',3)):
+        q=page({'chips':200000}); q.evaluate(f"K.show('{g}')"); q.wait_for_timeout(200); q.click('dialog[open] .cta'); q.wait_for_timeout(3200)
+        v="[...document.querySelectorAll('%s .card')].filter(e=>getComputedStyle(e).visibility==='visible').length"
+        same(q.evaluate(v%m),n,g); same(q.evaluate(v%f'#v-{g} .minis'),4*n,g); same(q.locator('.stage .dealt').count(),0,g)
+        q.evaluate("K.show('home')"); q.evaluate(f"K.show('{g}')"); q.wait_for_timeout(300); same(q.evaluate(v%m),n,g); same(q.errs,[],g)
+@test
+def the_winning_five_stand_out_in_poker():
+    q=page({'chips':200000}); q.evaluate("K.show('poker')"); q.wait_for_timeout(200); q.click('dialog[open] .cta'); hit=0
+    for _ in range(1600):
+        q.mouse.click(195,360); q.wait_for_timeout(25)
+        r=q.evaluate("""(()=>{const b=document.querySelectorAll('#k-board .card.best').length;if(b){const w=[...document.querySelectorAll('#v-poker .seat.win .minis,#k-mine')].map(e=>e.querySelectorAll('.best').length).filter(Boolean);return b===5||w.some(x=>x+b>=5)?2:-1}const n=document.querySelector('#k-next'),c=document.querySelector('#k-call');if(n.offsetParent)n.click();else if(c.offsetParent&&!c.disabled)c.click();return 0})()""")
+        assert r!=-1,'not five cards'
+        if r==2: hit=1; break
+    assert hit,'no showdown seen'; q.wait_for_function("!document.querySelector('#k-next').hidden",timeout=15000); q.evaluate("document.querySelector('#k-next').click()"); q.wait_for_timeout(300); same(q.locator('.card.best').count(),0); same(q.errs,[])
 
 bad = 0
 for f in tests:

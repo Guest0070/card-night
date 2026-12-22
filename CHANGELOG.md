@@ -1,5 +1,13 @@
 # Changes
 
+## 4.4.0 (22 December 2026)
+- Teen Patti, poker, rummy and call break open with your last choices and one button to sit down. Change shows every setting.
+- On phones the header buttons are one menu, and the home page has fewer buttons, smaller cards at the top and recent games in one row.
+- Real cards slide from the dealer to each hand and stay there, flip with a small lift, and slide away when a player folds. Chips look like chips and fly on a smooth curve.
+- Poker table cards come from the dealer, and at the showdown the five winning cards light up.
+- Tap an empty part of the table while others play to skip ahead (Teen Patti, poker, blackjack, rummy and call break, not with friends).
+- Screens open faster. Android phones give a short buzz on your turn and on a win, while the sound is on.
+
 ## 4.3.0 (21 December 2026)
 - Super Tic Tac Toe: nine boards in one, where your square sends the other player to a board. Play Bunty, Meera, Nani or a friend on the same phone.
 - Light the Diyas opens all 120 levels from the start, in a grid with your stars, and has a Next level button after a win. Before, only levels you had reached were listed, so a new player saw just one.

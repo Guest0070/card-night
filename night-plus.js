@@ -291,7 +291,8 @@ function mount(K) {
     if(!active && !list.length)return
     links.append(active?list.length?'':'No matches. Search all games to star one.':'Recent')
     for(const g of list){
-      const span=document.createElement('span'),go=document.createElement('button'),star=document.createElement('button')
+      const span=document.createElement('span');span.className=active?'res':''
+      const go=document.createElement('button'),star=document.createElement('button')
       go.textContent=g.name
       go.onclick=()=>K.show(g.id)
       const on=stars.includes(g.id)
@@ -322,6 +323,7 @@ function mount(K) {
     if(pool.length)K.show(pool[Math.floor(Math.random()*pool.length)].id)
     else {filter=false;input.value='';refresh();input.focus()}
   }
+  K.fav=(id,flip)=>{if(!known(id))return;const on=stars.includes(id);if(!flip)return on;stars=on?stars.filter(x=>x!==id):[id,...stars];write('stars',stars);refresh();return !on}
   const show=K.show
   K.show=n=>{
     show(n)
