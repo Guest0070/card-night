@@ -14,8 +14,8 @@ css.textContent=`
 .qs{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 8px 12px 14px;margin-bottom:16px;font-weight:700;font-size:16px;line-height:1.35}.qs span{flex:1}.qs small{display:block;font-weight:500;font-size:14px}
 .qs button{flex:none;border-radius:10px;padding:0 15px;background:#fbe0ea;color:var(--rani2);font-weight:800}
 form:not(.quick)>.qs{display:none}
-#v-home{padding-top:clamp(44px,8vh,90px)}#v-home h2{margin-bottom:14px}
-@media(min-width:761px){#h-any{display:none}}@media(max-width:760px){#app #v-home #h-motion[data-off="0"],#app #np-bar #np-random,#app #np-bar #vopen{display:none}#v-home #h-any{display:inline-flex;align-items:center;justify-content:center;margin:0 4px;background:var(--deep);border-radius:22px;padding:0 15px;font-size:15px;min-height:44px}}
+#v-home{padding-top:clamp(34px,5vh,70px)}#v-home h2{margin-bottom:14px}
+#app #v-home #h-motion[data-off="0"],#app #np-bar #np-random,#app #np-bar #vopen{display:none}body[data-at=home] header #m-more{display:flex}#v-home #h-any{display:inline-flex;align-items:center;justify-content:center;margin:0 4px;background:var(--deep);border-radius:22px;padding:0 15px;font-size:15px;min-height:44px}
 #np-links span:not(.res) [aria-pressed]{display:none}#np-links span:not(.res) button{padding-inline:15px}
 .tile:not(.hero):not(:hover) .art,.tile:not(.hero) .due{animation:none}
 @media(max-width:640px){
@@ -26,6 +26,21 @@ form:not(.quick)>.qs{display:none}
 #sec0+.tiles .tile.hero .due{right:auto;left:50%;translate:-50%;top:8px;white-space:nowrap}
 #v-home h3{margin-block:20px 10px}
 #app .tile[data-g=friends]{min-height:112px;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-content:center;text-align:left;padding:10px 16px}.tile[data-g=friends] .art{grid-row:1/3;width:104px}#app .tile[data-g=friends] .art>svg{height:74px;width:104px}.tile[data-g=friends]>b{align-self:end;font-size:24px!important}
+}
+/* the hanging strings stop above the title on the home page */
+body[data-at=home] #room .gar{clip-path:inset(0 -5% 49% -5%)}
+/* a last game on its own fills the row instead of leaving a hole */
+.tiles{display:flex;flex-wrap:wrap}.tile{flex:1 1 calc((100% - 48px)/4)}#app .tile.hero{flex-basis:calc((100% - 48px)/2 + 16px)}
+#app .tile[data-g=daily],#app .tile[data-g=wheel]{flex-basis:calc((100% - 48px)/4)}#app .tile[data-g=daily]>b,#app .tile[data-g=wheel]>b{font-size:26px}
+#app .tile[data-g=friends]{flex-basis:calc((100% - 48px)/2 + 16px)}#app .tile[data-g=fun]{flex-basis:100%}
+@media(max-width:640px){.tiles{gap:12px}#app .tile{flex-basis:calc(50% - 6px)}#app .tile.hero,#app .tile[data-g=friends],#app .tile[data-g=fun]{flex-basis:100%}#app .tile[data-g=daily],#app .tile[data-g=wheel]{flex-basis:calc(50% - 6px)}}
+@media(min-width:1100px){
+#v-home{padding:30px clamp(20px,3vw,48px) 40px}#v-home>*{max-width:1340px}
+#v-home h2{font-size:46px;margin-bottom:14px}#v-home h2 small{font-size:17px;margin-top:4px}
+#jump{display:none}#v-home h3{font-size:24px;margin-block:20px 9px}
+.tiles{gap:12px}.tile{flex-basis:calc((100% - 72px)/7);min-height:170px;padding:10px 8px 12px;gap:5px;font-size:14px}.tile .fan{--w:54px;padding:4px 0}.tile .art>svg{height:84px}.tile>b{font-size:22px}
+#app .tile.hero:not([data-g=daily],[data-g=wheel],[data-g=friends],[data-g=fun]){flex-basis:calc((100% - 72px)/7*2 + 12px)}.tile.hero .fan{--w:68px}.tile.hero>b{font-size:36px}
+#app .tile[data-g=friends]{flex-basis:calc(40% - 12px);min-height:150px}#app .tile[data-g=daily],#app .tile[data-g=wheel],#app .tile[data-g=fun]{flex-basis:calc(20% - 12px);min-height:150px}#app .tile[data-g=fun]>b{font-size:23px}
 }`;document.head.append(css);
 
 // ---- one menu instead of four buttons on a phone

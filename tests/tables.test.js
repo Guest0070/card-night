@@ -5,7 +5,7 @@ function engine(file,names){
   return Function(read(file).split('/*ENGINE*/')[1].split('/*END*/')[0]+';return {'+names+'}')()
 }
 const deck=Array.from({length:52},(_,i)=>({r:i%13+2,s:i/13|0}))
-const ais=[...read('index.html').matchAll(/name:'(\w+)',note:'[^']*',ai:(\{[^}]*\})/g)].map(m=>Function('return '+m[2])())
+const ais=[...read('core.js').matchAll(/name:'(\w+)',note:'[^']*',ai:(\{[^}]*\})/g)].map(m=>Function('return '+m[2])())
 const E=engine('poker.js','open,go,deal,bot,can')
 test('Poker rotates the deal, skips out seats and burns before each street',()=>{
   const players=[{chips:1000},{chips:0,out:true},{chips:1000},{chips:1000}]
@@ -19,7 +19,7 @@ test('Poker rotates the deal, skips out seats and burns before each street',()=>
   assert.deepEqual(g.board,[44,43,42,40,38].map(i=>deck[i]))
 })
 test('Teen Patti deals distinct sorted cards, including shared and larger variations',()=>{
-  const T=engine('index.html','newHand')
+  const T=engine('tp-engine.js','newHand')
   for(const [variation,n] of [['classic',3],['community',2],['joker',3],['best4',4],['best5',5]]){
     const seats=Array.from({length:5},(_,i)=>({chips:20000,out:i===2}))
     for(let i=0;i<100;i++){
@@ -106,7 +106,7 @@ test('Paired preflop decisions, same seats, cards and price across styles',()=>{
 })
 
 test('Low and high joker strength distributions equal full enumeration',()=>{
-  const {table,score}=engine('index.html','table,score')
+  const {table,score}=engine('tp-engine.js','table,score')
   for(const mode of ['lowjoker','highjoker']){
     const all=[]
     for(let i=0;i<52;i++)for(let j=i+1;j<52;j++)for(let k=j+1;k<52;k++)
@@ -114,4 +114,51 @@ test('Low and high joker strength distributions equal full enumeration',()=>{
     assert.equal(all.length,22100)
     assert.deepEqual([...table(mode)],all.sort((a,b)=>a-b))
   }
+})
+
+const shuffled=d=>{d=d.slice();for(let i=d.length-1;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
+test('Poker: a big blind that is short leaves nothing to call, and side pots add up',()=>{
+  const X=engine('poker.js','open,go,can,deal,bot,pots,potOf,ev')
+  const g=X.open([{chips:1000},{chips:10}],0,25,50,deck)
+  assert.equal(g.turn,-1,'the small blind already covers the 10 chips it can win')
+  for(let z=0;z<300;z++){
+    const P=Array.from({length:2+z%4},(_,i)=>({chips:60+Math.floor(Math.random()*900),ai:ais[i%4]})),all=P.reduce((a,p)=>a+p.chips,0),h=X.open(P,z%P.length,5,10,shuffled(deck))
+    let n=0;while(!h.over){assert.ok(n++<300);const i=h.turn;if(i<0)X.deal(h);else X.go(h,i,...(Math.random()<.25&&X.can(h,i).raise?['raise',X.can(h,i).max]:X.bot(h,i,deck)))
+      if(!h.over)assert.equal(X.pots(h).reduce((a,x)=>a+x[0],0),X.potOf(h))}
+    assert.equal(P.reduce((a,p)=>a+p.chips,0),all)
+    // the best hand that is in for everything must win the whole pot
+    if(h.over.show){const L=P.filter(p=>!p.folded),v=p=>X.ev([...p.cards,...h.board]),m=Math.max(...L.map(v)),top=Math.max(...L.map(p=>p.put)),w=L.filter(p=>v(p)===m);if(w.length===1&&w[0].put===top)assert.equal(w[0].won,h.over.pot)}
+  }
+})
+test('Rummy bots: no card is counted twice, spare jokers fit two sequences, hard beats easy',()=>{
+  const X=engine('rummy.js','start,draw,solve,least,throwAway,botDraw,unseen'),c=(r,s)=>({r,s})
+  assert.equal(X.unseen([c(5,1),c(5,1),c(9,0)],9,[c(5,2)]).reduce((a,[,n])=>a+n,0),102)
+  assert.equal(X.solve([c(2,1),c(3,1),c(4,1),c(5,1),c(6,1),c(8,2),c(9,2),c(10,2),c(11,2),c(12,2),c(13,0),c(13,1),c(13,2)],13).valid,true)
+  let net=0
+  for(let g=0;g<160;g++){const G=X.start(2,()=>deck.slice()),me=g%2;G.turn=(g>>1)%2
+    for(let n=0;n<300;n++){const i=G.turn,p=G.P[i],lv=i===me?'hard':'easy';p.h.push(X.botDraw(G,p,lv)?G.open.pop():X.draw(G));G.first=false
+      const s=X.throwAway(p.h,G.w,lv,{gone:[...G.open,G.jk]});assert.ok(p.h.includes(s.out));p.h.splice(p.h.indexOf(s.out),1);G.open.push(s.out);if(s.valid)break;G.turn=1-i}
+    const w=G.turn,x=Math.max(2,X.least(G.P[1-w].h,G.w).points);net+=w===me?x:-x}
+  assert.ok(net>0,String(net))
+})
+test('Call break: hard reads the table without cheating and scores more than easy',()=>{
+  const X=engine('callbreak.js','choose,legal,call,top,pts,shown,weigh')
+  // seat 1 fails to follow hearts and throws a club under a trump of 9: no hearts, no spade above 9
+  const cap=X.shown([[{p:3,c:{r:4,s:1}},{p:0,c:{r:9,s:0}},{p:1,c:{r:3,s:2}},{p:2,c:{r:2,s:1}}]])
+  assert.deepEqual(cap[1],[8,0,14,14])
+  assert.ok(X.weigh([14,13,12,11,10,9,8].map(r=>({r,s:0})).concat([14,13,12].map(r=>({r,s:1})),[14,13,12].map(r=>({r,s:2}))),60)>=8)
+  const sum=[0,0]
+  for(let g=0;g<120;g++){const d=shuffled(deck),h=[0,1,2,3].map(i=>d.slice(i*13,i*13+13)),lv=i=>(i+g)%2?'hard':'easy',bids=h.map((x,i)=>X.call(x,(4-i)%4,lv(i))),won=[0,0,0,0],log=[];let l=0
+    for(let t=0;t<13;t++){const T=[];for(let k=0;k<4;k++){const i=(l+k)%4,x=X.choose(h[i],T,log.flat().map(x=>x.c),bids[i]-won[i],lv(i),{me:i,log,bids,won});assert.ok(X.legal(h[i],T).includes(x));h[i].splice(h[i].indexOf(x),1);T.push({p:i,c:x})}l=X.top(T).p;won[l]++;log.push(T)}
+    bids.forEach((b,i)=>sum[(i+g)%2]+=X.pts(b,won[i]))}
+  assert.ok(sum[1]>sum[0]+500,String(sum))
+})
+test('Teen Patti bots pack no more than before, for chaal and for raises',()=>{
+  const X=engine('tp-engine.js','newHand,legal,act,answer,ai,aiAccept')
+  for(const [raise,most] of [[0,.115],[1,.17]]){let packs=0,moves=0
+    for(let g=0;g<2500;g++){const P=[{chips:20000},...ais.map(ai=>({ai,chips:20000}))],G=X.newHand(P,g%5,100,'classic');G.level='normal'
+      for(let n=0;!G.over;n++){assert.ok(n<600);const i=G.turn,p=P[i];if(!p.seen&&p.blinds>=(i?4:2))X.act(G,i,'see');const l=X.legal(G,i)
+        const m=i?X.ai(G,i):!l.ok?'allin':raise&&l.raise&&p.rs<3&&G.S<800?'raise':l.show&&p.bets>4?'show':'bet';if(i&&m!=='see'){moves++;packs+=m==='pack'}
+        X.act(G,i,m);if(G.side)X.answer(G,X.aiAccept(G,G.side.to))}}
+    assert.ok(packs/moves<most,`${(packs/moves*100).toFixed(1)}% packs, raise ${raise}`)}
 })

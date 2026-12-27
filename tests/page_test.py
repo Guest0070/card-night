@@ -400,7 +400,7 @@ def arcade_levels():
 def more_solitaire_modes():
     q=page(w=360,h=740,still=True)
     q.set_default_timeout(6000)
-    for game,values in [('freecell',[4,3,2]),('spider',[1,2,4]),('pyramid',[1,2,3]),('tripeaks',[1,2,3])]:
+    for game,values in [('freecell',[5,6,7,8]),('spider',[1,2,4]),('pyramid',[1,2,3]),('tripeaks',[1,2,3])]:
         q.evaluate("g=>K.show(g)",game)
         for value in values:
             q.click('#v-'+game+' [data-a=new]')
@@ -408,11 +408,11 @@ def more_solitaire_modes():
             q.click('#gd .cta')
             if game in ('freecell','spider'):
                 same(q.evaluate("K.S.so[K.view].now.n"),value,game)
-                if game=='freecell': same(q.evaluate("K.S.so.freecell.now.st.cells"),value,game)
+                if game=='freecell': same(q.evaluate("K.S.so.freecell.now.n"),value,game)
             else: same(q.is_disabled('#v-'+game+' [data-a=hint]'),value==3,game)
         q.reload()
         q.evaluate("g=>K.show(g)",game)
-        if game=='freecell': same(q.evaluate('K.S.so.freecell.now.st.cells'),2)
+        if game=='freecell': same(q.evaluate('K.S.so.freecell.now.n'),8)
         if game in ('tripeaks','pyramid'): assert q.is_disabled('#v-'+game+' [data-a=hint]')
     same(q.errs,[])
 
@@ -618,6 +618,9 @@ def the_winning_five_stand_out_in_poker():
         assert r!=-1,'not five cards'
         if r==2: hit=1; break
     assert hit,'no showdown seen'; q.wait_for_function("!document.querySelector('#k-next').hidden",timeout=15000); q.evaluate("document.querySelector('#k-next').click()"); q.wait_for_timeout(300); same(q.locator('.card.best').count(),0); same(q.errs,[])
+
+import glob
+for part in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)),'pages','*.py'))): exec(compile(open(part).read(),part,'exec')) # one file of page tests per area
 
 bad = 0
 for f in tests:

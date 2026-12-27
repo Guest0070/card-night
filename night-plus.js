@@ -81,17 +81,22 @@ function mount(K) {
   const style = document.createElement('style')
   style.textContent = `
   #np-bar,.np-row,#np-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-block:10px}
-  #np-bar input,#np-bar button,#np-links button,#v-pairs button,#np-modal button{
+  #np-bar input,#np-bar button,#np-links button{
     border-radius:14px;background:#103746;color:#fff;padding:8px 14px;border:1px solid #ffffff38}
   #np-bar input{font:inherit;min-height:44px;min-width:0;width:min(280px,100%);background:#fff;color:#122632}
-  #np-bar button[aria-pressed=true],#np-links .np-star,#v-pairs .np-gold,#np-modal button{
+  #np-bar button[aria-pressed=true],#np-links .np-star{
     background:#ffd987;color:#25213c}
   #np-links:empty{display:none}
-  #v-pairs{display:block;overflow:auto;padding:18px 10px 36px;text-align:center;color:#fff}
-  #np-title{font:400 clamp(26px,5vw,44px)/1.12 var(--show);margin:6px 0;color:#ffe1a4}
-  #np-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(5px,1vw,11px);margin:14px auto;
-    width:min(100%,460px, max(212px,calc(100dvh - 270px)))}
-  #np-grid button{padding:0;aspect-ratio:1/1.12;min-width:0;min-height:40px;background:none;border:0;border-radius:14px;perspective:600px}
+  #app #v-pairs{padding:0;background:linear-gradient(#0a6f5fb0,#05332ff0)!important}
+  #v-pairs .pm{position:relative;container-type:size;display:grid;place-items:center;padding:12px;min-height:0}
+  #app #v-pairs #np-grid{--c:4;--r:4;--g:clamp(6px,1.8cqmin,14px);--s:min(calc((100cqw - var(--g)*(var(--c) - 1))/var(--c)),calc((100cqh - 4px - var(--g)*(var(--r) - 1))/var(--r)/1.12),168px);display:grid;grid-template-columns:repeat(var(--c),var(--s));gap:var(--g);width:auto;margin:0}
+  #app #v-pairs #np-grid.n12{--c:3;--r:4}#app #v-pairs #np-grid.n24{--c:4;--r:6}
+  @container (min-aspect-ratio:1/1){#app #v-pairs #np-grid.n12{--c:4;--r:3}#app #v-pairs #np-grid.n24{--c:6;--r:4}}
+  #v-pairs #np-grid button{padding:0;width:var(--s);height:calc(var(--s)*1.12);min-width:0;min-height:0;background:none;border:0;border-radius:14px;perspective:600px}
+  #app #v-pairs .hud{width:100%;max-width:560px;justify-content:space-around;margin-inline:auto;padding:0;background:none}
+  #v-pairs .hud{font-size:13px;color:#c5dde0;margin-bottom:8px}#v-pairs .hud b{font:800 22px/1.05 Mukta,sans-serif;font-variant-numeric:tabular-nums}#v-pairs .hud .on b{color:var(--gold)}#v-pairs .hud .on{box-shadow:0 3px 0 var(--gold)}#v-pairs .acts{margin-block:0}
+  @media(min-width:1000px) and (min-height:541px){#v-pairs .hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;font-size:15px}#v-pairs .hud b{font-size:27px;white-space:nowrap}}
+  @media(max-width:560px){#v-pairs .acts{min-height:0;flex-wrap:nowrap}#v-pairs .acts button{flex-basis:0;padding:4px 2px;font-size:15px}}
   #np-grid .fl{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.3,1.35,.5,1)}
   #np-grid .np-up .fl{transform:rotateY(180deg)}
   #np-grid .fl>i{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;overflow:hidden;box-shadow:0 4px 0 #0005}
@@ -101,27 +106,13 @@ function mount(K) {
   #np-grid .np-found .fc{border-color:var(--gold);background:#fff0b8}#np-grid .np-found{animation:npj .5s}@keyframes npj{40%{transform:scale(1.12) rotate(3deg)}}
   #np-grid button:disabled{opacity:1}
   #np-grid button:focus-visible{outline:3px solid white;outline-offset:2px}
-  #v-pairs{background:linear-gradient(#0a6f5fb0,#05332ff0)!important}
-  #np-status{font-weight:bold;font-size:18px}
-  #np-modal{padding:24px;color:#173042;background:#fffcf2;max-width:min(420px,94vw);text-align:center}
-  #np-modal h2{color:#173042}
-  @media(min-width:650px){#np-grid.np-wide{grid-template-columns:repeat(6,1fr);width:min(95%,640px,92vh)}}
   `
   document.head.append(style)
-  $('#v-home').insertAdjacentHTML('afterend',`
-    <section hidden class="view" id="v-pairs">
-      <h2 id="np-title"></h2><div id="np-status" role="status"></div>
-      <div id="np-grid"></div><div id="np-result" role="status"></div>
-      <div class="np-row"><button id="np-new" class="np-gold">Change mode</button>
-      <button id="np-replay">Replay deal</button><button id="np-share" hidden>Copy result</button></div>
-    </section>`)
-  document.body.insertAdjacentHTML('beforeend','<dialog id="np-modal" aria-labelledby="np-heading"></dialog>')
-  const modal=$('#np-modal')
-  function popup(title,body) {
-    modal.innerHTML='<h2 id="np-heading">'+title+'</h2>'+body+
-      '<form method="dialog"><button>Back</button></form>'
-    modal.showModal()
-  }
+  const pv=K.mount('pairs',`<main class="pm"><div id="np-grid"></div><div class="aover" hidden></div></main>
+    <footer><div class="hud" id="np-status" role="status"></div><p class="status" id="np-result" role="status"></p>
+    <div class="acts"><button id="np-replay">Replay deal</button><button id="np-share" hidden>Copy result</button><button id="np-new" class="gold">Change mode</button></div></footer>`)
+  pv.classList.add('rail','mgv')
+  const popup=K.dlg,over=pv.querySelector('.aover')
   const labels={quick:'Easy · Quick',classic:'Normal · Classic',expert:'Hard · Expert',daily:'Daily deal',duel:'Two players'}
   const faces=['peacock','elephant','goat','auto','kite','chai','laddoo','diya','rocket','rose','cow','violin'],names=['peacock','elephant','goat','auto','kite','chai','laddoo','diya','rocket','rose','cow','violin']
   const back='<svg viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#ff8fb6" stroke-width="2.500">'+[0,30,60,90,120,150].map(a=>`<ellipse cx="50" cy="56" rx="34" ry="11" transform="rotate(${a} 50 56)"/>`).join('')+'</g><circle cx="50" cy="56" r="9" fill="#ffb52e"/><circle cx="50" cy="56" r="4" fill="#b8155a"/>'+[[10,11],[90,11],[10,101],[90,101]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#ffb52e"/>`).join('')+'</svg>'
@@ -135,11 +126,11 @@ function mount(K) {
   let round,timer,chain=0
   function draw(save=true) {
     const r=round, duel=r.mode==='duel', done=r.found.length===r.cards.length
-    $('#np-title').textContent=labels[r.mode]+(r.mode==='daily'?' · '+r.seed:'')
-    $('#np-status').textContent=duel ?
-      'P1  '+r.score[0]+'  —  '+r.score[1]+'  P2'+(done?'':'   ·   Player '+(r.turn+1)+' to pick') :
-      r.score[0]+'/'+r.cards.length/2+' pairs  ·  '+r.moves+(r.moves===1?' move':' moves')+'  ·  Best '+(best[r.mode]||'—')
-    grid.classList.toggle('np-wide',r.cards.length>16)
+    if(K.view==='pairs')K.info(labels[r.mode]+(r.mode==='daily'?' '+r.seed:''))
+    const n=r.cards.length/2,hud=duel?[['Player 1',r.score[0],r.turn===0],['Player 2',r.score[1],r.turn===1],['Pairs left',n-r.score[0]-r.score[1]]]:[['Pairs',r.score[0]+' of '+n],['Moves',r.moves],['Best',best[r.mode]||'None']]
+    $('#np-status').innerHTML=hud.map(([k,v,on])=>`<span class="${on&&!done?'on':''}"><b>${v}</b>${k}</span>`).join('')
+    grid.className='n'+r.cards.length
+    if(!done)over.hidden=true
     if(grid.children.length!==r.cards.length)
       grid.innerHTML=`<button><span class="fl"><i class="bk">${back}</i><i class="fc"></i></span></button>`.repeat(r.cards.length)
     Array.from(grid.children).forEach((b,i)=>{
@@ -155,7 +146,7 @@ function mount(K) {
     $('#np-result').textContent=done ? duel ?
       (r.score[0]===r.score[1]?'Draw!':'Player '+(r.score[0]>r.score[1]?1:2)+' wins!') :
       (r.moves===r.score[0]?'Perfect memory!':'All pairs found!')+(r.paid?' '+K.fmt(r.paid)+' chips.':'') :
-      r.open.length===2?'No match':duel?'Match to keep your turn.':'Find two pictures that match.'
+      r.open.length===2?'No match.':duel?'Player '+(r.turn+1)+' to pick. A match keeps the turn.':'Find two pictures that match.'
     $('#np-share').hidden=!done
     $('#np-share').textContent='Copy result'
     if(save)write('round',r)
@@ -177,14 +168,19 @@ function mount(K) {
     else if(event==='miss'){chain=0;setTimeout(()=>{if(K.view==='pairs'){K.tone(196,.14,0,'sine',.08);FX.shake(el,4)}},K.still?0:420)}
     if(event==='win'){
       const pay=round.mode==='duel'||round.again?0:Math.round({quick:100,classic:250,daily:500,expert:800}[round.mode]*Math.max(.3,Math.min(1,round.cards.length/2*1.6/round.moves)))
-      round.paid=pay;if(pay){K.daily?.beforeScore();K.S.chips+=pay;K.save()}
+      round.paid=pay;if(round.mode==='daily'&&!round.again)write('paid',round.seed);if(pay){K.daily?.beforeScore();K.S.chips+=pay;K.save()}
       setTimeout(()=>{if(K.view==='pairs'){if(pay)FX.win(pay,pay/8,grid);else FX.fireworks(5)}},K.still?0:700)
+      const nb=round.mode!=='duel'&&!(best[round.mode]<=round.moves)
       if(round.mode!=='duel'){
         best[round.mode]=Math.min(best[round.mode]||Infinity,round.moves)
         write('records',best)
       }
       K.snd.win()
       K.over('pairs',round.mode==='duel'?null:true)
+      const r=round,duel=r.mode==='duel',[x,y]=r.score
+      setTimeout(()=>{if(round!==r||K.view!=='pairs'||document.querySelector('dialog[open]'))return
+        over.innerHTML=`<div role="dialog" aria-label="Result"><b>${duel?x===y?'A draw':`Player ${x>y?1:2} wins!`:r.moves===x?'Perfect memory!':'All pairs found!'}</b><big>${duel?x+' : '+y:r.moves}</big>${duel?'':`<p class="${nb?'nb':''}">${nb?'Fewest moves yet!':`moves, best ${best[r.mode]}`}</p>`}<p>${r.paid?K.fmt(r.paid)+' play chips':r.again?'A replayed board pays nothing':''}</p><button>${r.mode==='daily'?'Play a new board':'Play again'}</button></div>`
+        over.hidden=false;const b=over.querySelector('button');b.onclick=()=>start(r.mode==='daily'?'classic':r.mode);b.focus({preventScroll:true})},K.still?350:2300)
     }
     draw()
     settle()
@@ -193,7 +189,7 @@ function mount(K) {
     clearTimeout(timer)
     chain=0
     round=createRound(mode,seed??(mode==='daily'?utcDay():Math.floor(Math.random()*4294967296)))
-    if(again)round.again=1 // a board you have seen before pays nothing
+    if(again||mode==='daily'&&read('paid')===round.seed)round.again=1 // a board you have seen before pays nothing
     draw()
     if(!K.still&&K.view==='pairs')FX.rise([...grid.children],22)
   }
@@ -213,19 +209,19 @@ function mount(K) {
     return true
   }
   function setup(){
-    popup('Deal a new board','<p>Choosing a mode replaces this board. Everyone gets the same daily deal until midnight UTC.</p><div class="np-row">'+
-      Object.entries(labels).map(([id,name])=>'<button data-mode="'+id+'">'+name+' · '+createRound(id,1).cards.length/2+' pairs</button>').join('')+'</div>')
-    modal.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{modal.close();start(b.dataset.mode)})
+    popup('Deal a new board','<p>Choosing a mode replaces this board. Everyone gets the same daily deal until midnight UTC.</p><div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+
+      Object.entries(labels).map(([id,name])=>'<button class="sub" style="margin:0;font-weight:600'+(id==='duel'?';grid-column:1/-1':'')+'" data-mode="'+id+'"><b style="font-size:18px">'+name.split(' · ')[0]+'</b>, '+createRound(id,1).cards.length/2+' pairs</button>').join('')+'</div>')
+    $('#gdb').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{$('#gd').close();start(b.dataset.mode)})
   }
   $('#np-new').onclick=setup
   $('#np-replay').onclick=()=>{
     if(round.moves && round.found.length<round.cards.length){
-      popup('Restart this deal?','<p>Your moves and matches will reset.</p><button id="np-yes">Restart</button>')
-      $('#np-yes').onclick=()=>{modal.close();start(round.mode,round.seed,1)}
+      popup('Restart this deal?','<p>Your moves and matches will reset.</p><button id="np-yes" class="cta">Restart</button>')
+      $('#np-yes').onclick=()=>{$('#gd').close();start(round.mode,round.seed,1)}
     }else start(round.mode,round.seed,round.moves||round.again)
   }
   $('#np-share').onclick=async()=>{
-    const s='Card night · Memory pairs · '+$('#np-title').textContent+' · '+$('#np-status').textContent
+    const s='Card night · Memory pairs · '+labels[round.mode]+' · '+(round.mode==='duel'?round.score.join(' : '):round.moves+' moves for '+round.score[0]+' pairs')
     try{await navigator.clipboard.writeText(s);$('#np-share').textContent='Copied!'}
     catch{window.prompt('Copy your score',s)}
   }
@@ -233,10 +229,11 @@ function mount(K) {
     suspend(){clearTimeout(timer)},
     reset(){
       clearTimeout(timer)
+      over.hidden=true
       round=null
       for(const key of Object.keys(best))delete best[key]
       stars=[];history=[];filter=false;input.value=''
-      if(!K.displaced)for(const key of ['history','stars','records','round']){
+      if(!K.displaced)for(const key of ['history','stars','records','round','paid']){
         try{localStorage.removeItem('night.plus.'+key)}catch{write(key,null)}
       }
       refresh()

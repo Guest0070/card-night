@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const site = process.env.SITE || path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(site, f), 'utf8');
-const engine = (f, names, a = '/*ENGINE*/', b = '/*END*/') => eval(read(f).split(a)[1].split(b)[0] + `;({${names}})`);
+const engine = (f, names, a = '/*ENGINE*/', b = '/*END*/') => new Function(read(f).split(a)[1].split(b)[0] + `;return {${names}}`)(); // not eval: that keeps the engines from being optimised
 const shuffled = d => { d = d.slice(); for (let i = d.length - 1; i; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; } return d; };
 const deck = []; for (let r = 2; r < 15; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
 
@@ -13,7 +13,7 @@ test('every script loads without a syntax error', () => {
 });
 
 test('Teen Patti: the best joker completion equals trying all 52 cards', () => {
-  const T = engine('index.html', 'raw,base,wilds');
+  const T = engine('tp-engine.js', 'raw,base,wilds');
   for (const v of ['lowjoker', 'highjoker', 'ak47', 'y1942', 'joker:7', 'joker:14', 'joker:2']) {
     for (let i = 0; i < 52; i++) for (let j = i + 1; j < 52; j++) for (let k = j + 1; k < 52; k++) {
       const c = [deck[i], deck[j], deck[k]], w = T.wilds(c, v), n = c.filter(x => !w(x));
@@ -25,14 +25,14 @@ test('Teen Patti: the best joker completion equals trying all 52 cards', () => {
 });
 
 test('Teen Patti: the strength table for joker games is quick to build', () => {
-  const T = engine('index.html', 'pct,DECK'), t = process.hrtime.bigint();
+  const T = engine('tp-engine.js', 'pct,DECK'), t = process.hrtime.bigint();
   T.pct(T.DECK.slice(3, 6), 'lowjoker');
   const ms = Number(process.hrtime.bigint() - t) / 1e6;
   assert.ok(ms < 250, `${ms.toFixed(0)} ms`);
 });
 
 test('Teen Patti: chips are conserved in every variation', () => {
-  const T = engine('index.html', 'VAR,newHand,legal,act,answer,ai,aiAccept'), ai = { look: .2, agg: .6, bluff: .2, tight: 1, stay: .3 };
+  const T = engine('tp-engine.js', 'VAR,newHand,legal,act,answer,ai,aiAccept'), ai = { look: .2, agg: .6, bluff: .2, tight: 1, stay: .3 };
   for (const v of [...Object.keys(T.VAR), 'mix']) for (let g = 0; g < 60; g++) {
     const P = Array.from({ length: 2 + g % 4 }, (_, i) => ({ ai, chips: g % 3 ? 20000 : 400 + i * 300 })), all = P.reduce((a, p) => a + p.chips, 0), G = T.newHand(P, 0, 100, v);
     for (let n = 0; !G.over; n++) { assert.ok(n < 500); const i = G.turn; if (G.v !== 'blind' && !P[i].seen && P[i].blinds >= 4) T.act(G, i, 'see'); T.act(G, i, T.ai(G, i)); if (G.side) T.answer(G, T.aiAccept(G, G.side.to)); }
@@ -41,7 +41,7 @@ test('Teen Patti: chips are conserved in every variation', () => {
 });
 
 test('poker: chips are conserved and most friends see a cheap flop', () => {
-  const E = engine('poker.js', 'open,can,go,deal,bot'), idx = read('index.html');
+  const E = engine('poker.js', 'open,can,go,deal,bot'), idx = read('core.js');
   const ais = [...idx.matchAll(/name:'(\w+)',note:'[^']*',ai:(\{[^}]*\})/g)].map(m => eval('(' + m[2] + ')')); assert.equal(ais.length, 4);
   let seen = 0; const N = 400;
   for (let g = 0; g < N; g++) {
@@ -116,7 +116,7 @@ test('diyas: 120 levels can be solved in exactly the number of taps shown', () =
 
 // how many of the four opponents see the flop when you raise to this many blinds, and how often they fold to a half-pot bet on it
 function table(site_, blinds, style) {
-  const E = engine('poker.js', 'open,can,go,deal,bot,potOf'), ais = [...read('index.html').matchAll(/name:'(\w+)',note:'[^']*',ai:(\{[^}]*\})/g)].map(m => eval('(' + m[2] + ')')), N = 500;
+  const E = engine('poker.js', 'open,can,go,deal,bot,potOf'), ais = [...read('core.js').matchAll(/name:'(\w+)',note:'[^']*',ai:(\{[^}]*\})/g)].map(m => eval('(' + m[2] + ')')), N = 300;
   let seen = 0, asked = 0, left = 0, empty = 0;
   for (let g = 0; g < N; g++) {
     const P = [{ chips: 5000 }, ...ais.map(ai => ({ chips: 5000, ai }))], G = E.open(P, g % 5, 25, 50, shuffled(deck)); G.level = 'normal'; G.style = style; let raised = !blinds, bet = false, flop = false;

@@ -1,5 +1,5 @@
 // The dealer behind the table (name and face can be changed) and the living rangoli on the cloth
-{
+(()=>{
 const{$,still,snd,tone,rnd}=K,pick=a=>a[rnd(a.length)];
 const STAGE={'teen-patti':'#stage',poker:'#k-stage',rummy:'#r-stage',callbreak:'#c-stage',blackjack:'#j-stage'};
 
@@ -44,6 +44,7 @@ for(const[g,id]of Object.entries(STAGE)){const st=$(id),cloth=st.querySelector('
   cloth.innerHTML=lotus()+'<i class="lv beam"></i><i class="lv rip"></i>';t.pts=[...cloth.querySelectorAll('.pt')];t.beam=cloth.querySelector('.beam');t.tbl.onclick=e=>{const r=cloth.getBoundingClientRect();poke(t,e.clientX-r.left,e.clientY-r.top)}}
 function paint(){const d=who(),k=JSON.stringify(d);if(k===drawn)return;drawn=k;for(const t of Object.values(T)){if(t.f){t.f.innerHTML=draw(d,'#ffd166');t.f.nextElementSibling.textContent=d.n;t.f.setAttribute('aria-label',`${d.n}, the dealer. Change name and face`);continue}
   t.b.firstChild.innerHTML=draw(d);t.b.setAttribute('aria-label',`${d.n}, the dealer. Change name and face`);t.k.querySelector('b').textContent=d.n;t.k.querySelector('.dk').innerHTML=BACK;t.k.querySelectorAll('.hd').forEach(h=>h.innerHTML=hand(d))}
+  document.querySelectorAll('.hdl').forEach(e=>{e.innerHTML=draw(d);e.setAttribute('aria-label',`${d.n}, the dealer. Change name and face`)}); // the small one in the corner of the casino tables
   const h=$('#h-dealer');if(h)h.innerHTML=draw(d)+'Dealer'}
 /* stands on the far rim, wherever the seats leave room */
 function stand(t){const s=t.st.getBoundingClientRect();if(!s.width)return;const key=[s.width|0,s.height|0,t.st.className,t.st.querySelectorAll('.seat').length].join();if(t.key===key)return;t.key=key;bulbs(t);if(!t.b)return;
@@ -95,4 +96,4 @@ function edit(){const d=who(),b=K.dlg('Your dealer',`<form class="dlf"><div clas
   f.onsubmit=e=>{e.preventDefault();$('#gd').close()};save()}
 K.dealer={edit,who,draw,tables:T};
 const btn=document.createElement('button');btn.id='h-dealer';btn.onclick=edit;$('#h-look').insertAdjacentElement('afterend',btn);paint();
-}
+})();

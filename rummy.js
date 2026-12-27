@@ -1,4 +1,4 @@
-{
+(()=>{
 /*ENGINE*/
 const pt=(c,w)=>c.j||c.r===w?0:c.r>10?10:c.r,wildc=(c,w)=>!!c.j||c.r===w;
 function sortedMeld(cards,type,w){
@@ -43,7 +43,7 @@ function solve(h,w,free=0){ // cheapest way to lay the hand out; free=1 also thr
   let x=go(2**N-1,0,0,free);const g=[],dead=[];let out=null;const cs=m=>h.filter((_,i)=>m&1<<i),cost=x.c;
   while(x.act){const[t,m]=x.act;if(t==='dead')dead.push(...cs(m));else if(t==='out')out=cs(m)[0];else g.push({t,c:cs(m)});x=x.nx}
   const spare=dead.filter(c=>wildc(c,w)),real=dead.filter(c=>!wildc(c,w)),pure=g.filter(z=>z.t==='pure').length,seq=g.filter(z=>z.t!=='set').length;
-  const total=a=>a.reduce((s,c)=>s+pt(c,w),0),valid=!real.length&&pure>0&&seq>1&&!!(free?out:true)&&(!spare.length||g.length>2);
+  const total=a=>a.reduce((s,c)=>s+pt(c,w),0),valid=!real.length&&pure>0&&seq>1&&!!(free?out:true)&&(!spare.length||g.length>1);
   const points=valid?0:Math.min(80,!pure?total(h)-(free&&out?pt(out,w):0):seq<2?total(g.filter(z=>z.t!=='pure').flatMap(z=>z.c))+total(dead):total(real));
   return{cost,g,dead:real,spare,out,valid,points};
 }
@@ -56,10 +56,40 @@ function least(h,w){ // the same hand laid out so that it costs the fewest point
     best={...best,g,points,spare:dead.filter(c=>wildc(c,w)),dead:dead.filter(c=>!wildc(c,w))}}
   return best;
 }
-function throwAway(h,w,level='normal'){ // which card to discard from fourteen
-  const s=solve(h,w,1);if(s.valid)return s;const pool=[...s.dead,s.out].filter(c=>c&&!wildc(c,w));if(!pool.length)return s;
-  const link=c=>h.reduce((n,d)=>d===c||wildc(d,w)?n:n+(d.r===c.r&&d.s!==c.s?4:d.s===c.s&&d.r!==c.r&&Math.abs(d.r-c.r)<3?(Math.abs(d.r-c.r)===1?5:3):0),0);
-  pool.sort((a,b)=>pt(b,w)-link(b)-(pt(a,w)-link(a)));s.out=pool[pool.length>2&&Math.random()<(level==='easy'?.6:level==='hard'?0:.25)?1:0];return s}
+// how many copies of every card a player can still hope for: two packs less what lies open and what the player holds.
+// All cards that act as jokers share one entry, because they are worth the same
+function unseen(h,w,gone=[]){
+  const left=new Map(),key=c=>wildc(c,w)?0:c.r*4+c.s;let wild=10
+  for(let r=2;r<15;r++)if(r!==w)for(let s=0;s<4;s++)left.set(r*4+s,2)
+  for(const c of[...h,...gone]){const k=key(c);if(!k)wild--;else left.set(k,left.get(k)-1)}
+  const out=[];if(wild>0)out.push([{j:1,r:0,s:0},wild])
+  for(const[k,n]of left)if(n>0)out.push([{r:k>>2,s:k&3},n])
+  return out
+}
+// what a hand costs on average after one more card: the lower, the better the thirteen cards work together
+function promise(h,w,live){let sum=0,all=0;for(const[c,n]of live){sum+=n*solve([...h,c],w,1).cost;all+=n}return all?sum/all:solve(h,w).cost}
+// how useful a card looks to the next player, judged by what that player took and threw away in the open
+function wanted(c,w,took=[],threw=[]){
+  const near=d=>!d||wildc(d,w)?0:d.r===c.r&&d.s!==c.s?1:d.s===c.s&&Math.abs(d.r-c.r)<3?1:0
+  return took.reduce((n,d)=>n+near(d),0)*1.5-Math.min(1,threw.reduce((n,d)=>n+near(d),0)*.5)
+}
+function throwAway(h,w,level='normal',seen={}){ // which card to discard from fourteen. seen: {gone,took,threw}, all of it public
+  const s=solve(h,w,1);if(s.valid)return s;const pool=[...s.dead,s.out].filter((c,i,a)=>c&&!wildc(c,w)&&a.indexOf(c)===i);if(!pool.length)return s;
+  const live=unseen(h,w,seen.gone),n=(r,s)=>r<1||r>14||r===w?0:live.find(([c])=>!c.j&&c.r===(r===1?14:r)&&c.s===s)?.[1]||0;
+  const link=c=>h.reduce((sum,d)=>{ // cards still in the packs that would join this one with a neighbour
+    if(d===c||wildc(d,w))return sum
+    if(d.r===c.r&&d.s!==c.s)return sum+[0,1,2,3].reduce((a,s)=>a+(s===c.s||s===d.s?0:n(c.r,s)),0)
+    if(d.s!==c.s||d.r===c.r)return sum
+    const lo=Math.min(c.r,d.r),hi=Math.max(c.r,d.r)
+    if(hi===14&&lo<4)return sum+n(5-lo,c.s)
+    return sum+(hi-lo===1?n(lo-1,c.s)+n(hi+1,c.s):hi-lo===2?n(lo+1,c.s):0)},0)
+  const val=new Map(pool.map(c=>[c,pt(c,w)-link(c)*(level==='easy'?1:2)]));pool.sort((a,b)=>val.get(b)-val.get(a))
+  if(level==='easy'){s.out=pool[pool.length>2&&Math.random()<.6?1:0];return s}
+  if(level==='hard'&&pool.length>1){ // try the few likely cards, and look one draw ahead with each
+    const few=live.filter(([c])=>c.j||pool.some(d=>d.r===c.r||d.s===c.s&&(Math.abs(d.r-c.r)<3||d.r+c.r>13&&Math.min(d.r,c.r)<4))),rest=live.reduce((a,[,k])=>a+k,0)-few.reduce((a,[,k])=>a+k,0)
+    let best=1/0;const t0=Date.now();for(const c of pool.slice(0,5)){if(Date.now()-t0>6)break;const hand=h.filter(d=>d!==c),now=solve(hand,w).cost,some=few.reduce((a,[,k])=>a+k,0),x=(promise(hand,w,few)*some+now*rest)/(some+rest)+now*.2+wanted(c,w,seen.took,seen.threw)*1.2;if(x<best){best=x;s.out=c}}
+    return s}
+  s.out=pool[pool.length>2&&Math.random()<.12?1:0];return s}
 function mixCards(d,random=globalThis.K?.rnd){
   for(let i=d.length-1;i>0;i--){
     const j=random?random(i+1):Math.floor(Math.random()*(i+1))
@@ -71,7 +101,13 @@ function pack(sh){let d=[];for(let k=0;k<2;k++)d=d.concat(sh().map(c=>({...c})))
 function start(n,sh){const d=pack(sh),P=Array.from({length:n},()=>({h:[],out:false,turns:0,pts:0}));for(let r=0;r<13;r++)for(const p of P)p.h.push(d.pop());let k=d.length-1;while(d[k].j)k--;const jk=d.splice(k,1)[0],open=[d.pop()];return{P,d,open,jk,w:jk.r,turn:0,over:null}}
 function draw(G){if(!G.d.length){const t=G.open.pop();G.d=mixCards(G.open);G.open=[t]}return G.d.pop()}
 const takeable=G=>{const t=G.open[G.open.length-1];return !!t&&(!wildc(t,G.w)||G.open.length===1&&G.first!==false)};
-function botDraw(G,p,level='normal'){if(!takeable(G))return false;const t=G.open[G.open.length-1],a=solve(p.h,G.w).cost,b=solve([...p.h,t],G.w,1).cost;return b===0||wildc(t,G.w)||Math.random()<(level==='hard'?1:level==='easy'?.32:.65)&&b<=a-Math.max(4,pt(t,G.w)*.5)}
+function botDraw(G,p,level='normal',seen={gone:[...G.open,G.jk]}){ // true: take the open card
+  if(!takeable(G))return false;const t=G.open[G.open.length-1],a=solve(p.h,G.w).cost,b=solve([...p.h,t],G.w,1).cost
+  if(b===0||wildc(t,G.w))return true
+  if(level==='easy')return Math.random()<.32&&b<=a-Math.max(4,pt(t,G.w)*.5)
+  if(b>a-2)return false
+  return level==='hard'?b<=a-5&&b<promise(p.h,G.w,unseen(p.h,G.w,seen.gone))-1:b<=a-10&&Math.random()<.9
+}
 /*END*/
 const{$,fmt,sleep,snd,rnd}=K,N='rummy',VAL=[1,10,50];
 /* One table on several devices, shared with call break. Seat 0 is always whoever holds this device; the host keeps the real seats in t.ids and turns them round for each guest. */
@@ -129,13 +165,16 @@ const V=K.mount(N,`<main class="stage" id="r-stage"><div class="tbl"><div class=
 #r-msg{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:88%;text-align:center;font-weight:600;z-index:3}
 #r-hand{position:absolute;left:0;right:0;bottom:2px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;z-index:5;--w:clamp(46px,11.500cqmin,86px);padding:0 4px}
 .grp{display:flex;flex-direction:column;align-items:center}.grp>div{display:flex}.grp .card+.card{margin-left:calc(var(--w)*-.42)}.grp>span{font-weight:800;font-size:13px;line-height:18px;border-radius:7px;padding:0 8px;background:#0004;margin-bottom:3px;white-space:nowrap;animation:pop .4s}.grp.pure>span{background:var(--gold);color:var(--ink)}.grp.seq>span{background:#7fd6cf;color:var(--ink)}.grp.set>span{background:#ff9fc1;color:var(--ink)}
-#r-hand .card{cursor:pointer;transition:translate .18s cubic-bezier(.2,1.7,.4,1)}#r-hand .card:hover{translate:0 -6px}#r-hand .card.sel{translate:0 -17px}#r-hand .card.sel .fc{outline:4px solid var(--gold)}#r-hand .card.new .fc{box-shadow:0 0 0 3px #7fd6cf}
+#r-hand .card{cursor:pointer;transition:translate .18s cubic-bezier(.2,1.7,.4,1)}#r-hand .card:hover{translate:0 -6px}#r-hand .card.sel{translate:0 -13px}#r-hand .card.sel .fc{outline:4px solid var(--gold)}#r-hand .card.new .fc{box-shadow:0 0 0 3px #7fd6cf}
 #r-win{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;width:92%;--w:clamp(34px,7.500cqmin,56px);z-index:5}
 #v-rummy .seat.off .av{filter:grayscale(1);opacity:.6}.alh{display:flex;flex-wrap:wrap;gap:6px 10px;--w:36px}
 .jf{display:grid;place-items:center;height:100%;font:400 calc(var(--w)*.28)/1 var(--show);color:var(--rani);text-align:center}
-@media(max-width:620px){#r-hand{--w:min(13.500cqw,58px);gap:4px 9px}#v-rummy .tbl{inset:11% 2% 30%}#r-mid{top:34%}#r-msg{top:49%;font-size:15px}#r-win{top:36%}#v-rummy .acts{min-height:0}#v-rummy .acts button{flex-basis:0!important;padding:4px;font-size:15px}}`);
+#r-hand .jk,#r-win .jk,.alh .jk{right:auto;left:9%;top:auto;bottom:7%}
+@media(min-width:1000px) and (min-height:541px){#v-rummy .acts #r-disc:not([hidden]){grid-column:1/-1}#r-hand{--w:clamp(80px,14.500cqmin,122px);gap:8px 20px;bottom:10px}#r-mid{--w:clamp(76px,14cqmin,112px);gap:24px;top:37%}#r-jk{--w:clamp(58px,10.500cqmin,84px);font-size:16px}#r-msg{font-size:19px;top:55%}#r-win{--w:clamp(56px,10cqmin,78px)}#v-rummy .plate{font-size:17px}#v-rummy .seat{width:clamp(110px,19cqmin,150px)}.grp>span{font-size:15px;line-height:22px}#v-rummy .tbl{inset:9% 4% 25%}}
+@media(max-width:620px){#r-hand{--w:min(13.500cqw,58px);gap:4px 9px}#v-rummy .tbl{inset:11% 2% 30%}#r-mid{top:34%}#r-msg{top:49%;font-size:15px}#r-win{top:33%}#r-stage:has(#r-win:not(:empty)) #r-msg{top:54%}#v-rummy .acts{min-height:0}#v-rummy .acts button{flex-basis:0!important;padding:4px;font-size:15px}}`);
 const table=K.hold();let mt=null,old=null,uid=0; // mt: the shared table, if one is on; old: the single player table behind it
 const purse={get v(){return mt?mt.chips:K.S.chips},set v(x){if(mt)mt.chips=x;else K.S.chips=x}};
+V.classList.add('rail'); // on a laptop the buttons stand beside the table
 let G=null,B=[],val=10,sel=null,fresh=null,phase='idle',run=0,give=null,byMeld=true,log=[];
 const seat=i=>$(`#r-seats .s${i}`),note=t=>{log.push(t);$('#r-msg').textContent=t},pause=async ms=>{if(mt)return mt.pace(ms);await sleep(ms*K.SP[K.S.speed]*(G?.P[0].out?.5:1));await table.wait(()=>mt,N)};
 const nm=c=>c.j?'joker':K.R(c.r)+' of '+K.SN[c.s];
@@ -147,7 +186,7 @@ function groups(box,s,o){box.innerHTML='';const add=(t,cs,cls)=>{const g=documen
   const d=s.dead.slice().sort((a,b)=>a.s-b.s||a.r-b.r);if(d.length)add(o?.btn?`Unmatched, ${s.points} points`:'Unmatched',d,'')}
 let now=null;const ended=()=>mt.over?'The game is over.':mt.next?`Next round in ${mt.secs()}.`:'';
 function render(){
-  if(K.view===N)K.info(`${fmt(val)} ${val===1?'chip':'chips'} a point${mt?.round?', round '+mt.round:''}`);const my=phase==='draw'||phase==='disc',me=G?.P[0];
+  if(K.view===N)K.info(`${fmt(val)} ${val===1?'chip':'chips'} a point${mt?.round?', round '+mt.round:''}, you have ${fmt(purse.v)}`);const my=phase==='draw'||phase==='disc',me=G?.P[0];
   B.forEach((b,i)=>{const e=seat(i+1),p=G?.P[i+1],t=e.querySelector('.tag');FX.num(e.querySelector('.plate b'),b.chips,fmt);e.classList.toggle('turn',!!G&&!G.over&&G.turn===i+1&&phase==='bot');e.classList.toggle('packed',!!p?.out);e.classList.toggle('win',G?.over?.w===i+1);
     t.hidden=!p||!p.out&&!G.over;if(p){t.textContent=p.out?'Dropped':G.over?G.over.w===i+1?'Winner':p.pts+' points':'13 cards';t.className='tag'+(p.out?' out':' seen')}if(mt){e.classList.toggle('off',!!b.off);if(b.off&&!G?.over){t.hidden=false;t.textContent='Away';t.className='tag out'}}e.querySelector('.dl').hidden=true});
   const stk=$('#r-stock'),op=$('#r-open');if(G){if(!stk.firstChild)stk.append(mk());const t=G.open[G.open.length-1],k=t?t.id+':'+t.r+':'+t.s:'';if(op.dataset.k!==k){op.dataset.k=k;op.innerHTML='';if(t){op.append(mk(t));FX.pop(op)}}op.setAttribute('aria-label',t?'Take the open card, '+nm(t):'Open pile');
@@ -160,7 +199,7 @@ function render(){
   const end=phase==='end'||phase==='idle';$('#r-next').hidden=!end;$('#r-next').textContent=B.length?'Deal next round':'Choose a table';for(const i of['#r-drop','#r-sort','#r-disc','#r-dec'])$(i).hidden=end;
   $('#r-all').hidden=!(mt&&phase==='end'&&G?.over&&!G.over.walk);const gap=mt?.host&&phase==='end'&&mt.next;$('#r-stop').hidden=!gap;$('#r-clk').hidden=!mt;if(mt){$('#r-next').hidden=!gap&&!(mt.host&&mt.over);if(mt.over)$('#r-next').textContent='What next?'}
   const can=phase==='disc'&&now?.valid;$('#r-dec').hidden=end||!can;$('#r-disc').disabled=phase!=='disc'||!sel;$('#r-drop').disabled=phase!=='draw';$('#r-drop span').textContent=me?`costs ${(me.turns?40:20)} points`:'';$('#r-sort').textContent=byMeld?'Sort by suit':'Sort by groups';$('#r-sort').disabled=!me;
-  $('#r-status').textContent=`${fmt(purse.v)} chips. `+(mt&&end?ended():phase==='draw'?'Your turn. Draw from the stock or take the open card.':phase==='disc'?can?'Your hand is complete. Declare to win!':sel?`Discard the ${nm(sel)}?`:'Tap a card to throw away.':phase==='bot'&&me?.out?'You dropped. Watching the rest.':phase==='bot'?G.turn?`Waiting for ${B[G.turn-1].name}.`:'':phase==='idle'?'Pick a table to start.':'');
+  $('#r-status').textContent=(mt&&end?ended():phase==='draw'?'Your turn. Draw from the stock or take the open card.':phase==='disc'?can?'Your hand is complete. Declare to win!':sel?`Discard the ${nm(sel)}?`:'Tap a card to throw away.':phase==='bot'&&me?.out?'You dropped. Watching the rest.':phase==='bot'?G.turn?`Waiting for ${B[G.turn-1].name}.`:'':phase==='idle'?'Pick a table to start.':'');
 }
 const ask=p=>mt?want(0,p):new Promise(r=>{phase=p;give=v=>{give=null;phase='wait';r(v)};if(p==='draw')snd.turn();render()});
 $('#r-stock').onclick=()=>phase==='draw'&&give('stock');$('#r-open').onclick=()=>phase==='draw'&&takeable(G)&&give('open');$('#r-drop').onclick=()=>phase==='draw'&&give('drop');
@@ -177,13 +216,13 @@ async function round(){
     if(p.out){G.turn=(i+1)%G.P.length;continue}
     if(!i){const d=await ask('draw');if(me!==run)return;
       if(d==='drop'){p.out=true;p.pts=p.turns?40:20;t?.say({k:'drop',i});note(`You drop for ${p.pts} points.`);snd.pack()}
-      else{fresh=d==='open'?G.open.pop():draw(G);G.first=false;snd.card();p.h.push(fresh);t?.say({k:'draw',i,o:+(d==='open'),c:pub(fresh),hide:d!=='open'});await go($(d==='open'?'#r-open':'#r-stock'),$('#r-hand'));note(d==='open'?`You take the ${nm(fresh)}.`:`You draw the ${nm(fresh)}.`);const[k,c]=await ask('disc');if(me!==run)return;p.h.splice(p.h.indexOf(c),1);G.open.push(c);sel=fresh=null;snd.card();if(k==='declare')G.over={w:0};else{t?.say({k:'throw',i,c:pub(c)});note(`You throw the ${nm(c)}.`)}}}
+      else{fresh=d==='open'?G.open.pop():draw(G);G.first=false;if(d==='open')(p.took??=[]).push(fresh);snd.card();p.h.push(fresh);t?.say({k:'draw',i,o:+(d==='open'),c:pub(fresh),hide:d!=='open'});await go($(d==='open'?'#r-open':'#r-stock'),$('#r-hand'));note(d==='open'?`You take the ${nm(fresh)}.`:`You draw the ${nm(fresh)}.`);const[k,c]=await ask('disc');if(me!==run)return;p.h.splice(p.h.indexOf(c),1);(p.threw??=[]).push(c);G.open.push(c);sel=fresh=null;snd.card();if(k==='declare')G.over={w:0};else{t?.say({k:'throw',i,c:pub(c)});note(`You throw the ${nm(c)}.`)}}}
     else{phase='bot';render();const a=B[i-1],first=!p.turns;let d;if(a.id)d=await want(i,'draw');else await pause(700+Math.random()*500);if(me!==run)return;
-      if(!a.id){const c0=first?solve(p.h,G.w).cost:0;if(first&&c0>104+a.ai.tight*8&&Math.random()<.5||p.turns>6&&solve(p.h,G.w).cost>80&&Math.random()<.06)d='drop'}
+      const nx=G.P.map((_,k)=>(i+k)%G.P.length).find((k,z)=>z&&!G.P[k].out),lv=K.botLevel(mt?MP.opts:K.S.rm),seen=()=>({gone:[...G.open.filter(Boolean),G.jk],took:G.P[nx]?.took,threw:G.P[nx]?.threw});if(!a.id){const c0=first?solve(p.h,G.w).cost:0;if(first&&c0>104+a.ai.tight*8&&Math.random()<.5||p.turns>6&&solve(p.h,G.w).cost>80&&Math.random()<.06)d='drop'}
       if(d==='drop'){p.out=true;p.pts=first?20:40;t?.say({k:'drop',i});K.say(seat(i),'Drop');note(`${a.name} drops for ${p.pts} points.`);snd.pack()}
-      else{const o=d?d==='open':botDraw(G,p,K.botLevel(mt?MP.opts:K.S.rm)),c=o?G.open.pop():draw(G);G.first=false;p.h.push(c);t?.say({k:'draw',i,o:+o,c:pub(c),hide:!o});snd.card();K.say(seat(i),o?'Takes it':'Draws');if(o)note(`${a.name} takes the ${nm(c)}.`);render();await go($(o?'#r-open':'#r-stock'),seat(i).querySelector('.av'));if(!a.id)await pause(450);if(me!==run)return;
-        let s;if(a.id){const[k,x]=await want(i,'disc');if(me!==run)return;s={out:x,valid:k==='declare'}}else s=throwAway(p.h,G.w,K.botLevel(mt?MP.opts:K.S.rm));
-        p.h.splice(p.h.indexOf(s.out),1);if(t){G.open.push(s.out);if(!s.valid)t.say({k:'throw',i,c:pub(s.out)})}await go(seat(i).querySelector('.av'),$('#r-open'));if(me!==run)return;if(!t)G.open.push(s.out);snd.card();if(s.valid)G.over={w:i};else note(`${a.name} throws the ${nm(s.out)}.`)}}
+      else{const o=d?d==='open':botDraw(G,p,lv,seen()),c=o?G.open.pop():draw(G);G.first=false;if(o)(p.took??=[]).push(c);p.h.push(c);t?.say({k:'draw',i,o:+o,c:pub(c),hide:!o});snd.card();K.say(seat(i),o?'Takes it':'Draws');if(o)note(`${a.name} takes the ${nm(c)}.`);render();await go($(o?'#r-open':'#r-stock'),seat(i).querySelector('.av'));if(!a.id)await pause(450);if(me!==run)return;
+        let s;if(a.id){const[k,x]=await want(i,'disc');if(me!==run)return;s={out:x,valid:k==='declare'}}else s=throwAway(p.h,G.w,lv,seen());
+        p.h.splice(p.h.indexOf(s.out),1);(p.threw??=[]).push(s.out);if(t){G.open.push(s.out);if(!s.valid)t.say({k:'throw',i,c:pub(s.out)})}await go(seat(i).querySelector('.av'),$('#r-open'));if(me!==run)return;if(!t)G.open.push(s.out);snd.card();if(s.valid)G.over={w:i};else note(`${a.name} throws the ${nm(s.out)}.`)}}
     p.turns++;const L=G.P.map((q,k)=>k).filter(k=>!G.P[k].out);if(!G.over&&L.length===1)G.over={w:L[0],walk:1};
     if(!G.over){do G.turn=(G.turn+1)%G.P.length;while(G.P[G.turn].out);render();await pause(220)}}
   if(me!==run)return;const w=G.over.w;G.next=w;phase='wait';let pot=0;
@@ -240,4 +279,4 @@ K.games.rummy={title:'Rummy',setup,show(){render();if(mt?.over)final();if(!mt&&!
   stats(){if(shared())return;const s=K.S.rm;K.dlg('Rummy stats',K.grid([['Rounds played',fmt(s.n||0)],['Rounds won',fmt(s.w||0)],['Win rate',(s.n?Math.round((s.w||0)/s.n*100):0)+'%'],['Best round',fmt(s.big||0)],['Net chips',(s.net<0?'-':'')+fmt(Math.abs(s.net||0))]])+`<h3>This round</h3><ul id="log">${log.map(t=>`<li>${t}</li>`).join('')||'<li>No round dealt yet.</li>'}</ul>`)},
   rules(){const ex=[['Pure sequence','three or more in a row, one suit, no joker',[[5,1],[6,1],[7,1]]],['Sequence','same, but jokers may fill gaps',[[9,0],[10,0],[11,0]]],['Set','three or four of a rank, all different suits',[[12,0],[12,1],[12,3]]]];
     K.dlg('Indian rummy',`<p>Get your thirteen cards into groups before anyone else. You need at least two sequences, and one of them must be pure.</p>${ex.map(([a,b,c])=>`<div class="rank"><span>${c.map(([r,s])=>K.cardHTML({r,s})).join('')}</span><div><b>${a}</b><br>${b}</div></div>`).join('')}<ul><li>On your turn, draw from the stock or take the open card, then throw one card away.</li><li>Your hand is grouped for you as you play. When it is complete, Declare appears.</li><li>Each round one rank is turned up as the joker. Those cards and the two printed jokers can stand in for any card.</li><li>Once play has started you can't take a joker from the open pile.</li><li>The others pay the winner for unmatched cards: face cards, aces and tens count 10, the rest their number, jokers nothing. The most you can lose is 80.</li><li>Without a pure sequence every card counts. Without a second sequence only the pure ones are safe. Otherwise the least you lose is 2.</li><li>Drop before your first turn for 20 points, or later for 40.</li></ul><h3>Keyboard</h3><p>D draw, O take the open card, T discard, W declare, N next round.</p>`)}};
-}
+})();

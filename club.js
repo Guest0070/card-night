@@ -6,7 +6,6 @@
   .pat .coach[hidden]{display:none}
   .pat .guide-target{outline:3px solid #7effd7!important;outline-offset:1px;border-radius:7px}
   .pat footer:has(.coach:not([hidden])) .status{display:none}
-  #v-home .vlive,.vault .vlive,.vault .vslot{background:var(--deep)}
   #np-bar button,#np-links button,#v-pairs .np-row button{background:var(--deep);border:0;border-radius:22px}
   #np-bar input{border:0;border-radius:22px}
   #np-bar button[aria-pressed=true],#np-links .np-star,#v-pairs .np-row .np-gold{background:var(--gold);color:var(--ink)}
@@ -16,14 +15,14 @@
   #looks button{padding:5px 5px 8px;border-radius:14px;background:var(--deep);display:block;font:600 14px/1.2 Mukta,system-ui,sans-serif;color:#fff;border:3px solid transparent}
   #looks button[aria-pressed=true]{border-color:var(--gold)}#looks button:disabled{opacity:.6}
   #looks svg{display:block;width:100%;height:58px;border-radius:9px;margin-bottom:6px}#looks span,#looks small{display:block}#looks small{color:#ffd98e;font-size:12px}
-  #v-pairs,#v-saves{padding-top:56px}@media(max-height:500px) and (min-width:560px){#v-pairs{padding-top:10px}#np-title{display:none}#v-pairs #np-grid,#v-pairs #np-grid.np-wide{grid-template-columns:repeat(8,1fr);width:min(96%,calc((100dvh - 200px)*3.4),620px);margin:8px auto}#v-pairs #np-grid.np-wide{width:min(96%,calc((100dvh - 190px)*2.3),620px)}#v-pairs .np-row{margin-block:6px}}#np-status,.vault .vhelp,.vault #vnotice{background:var(--deep);border-radius:14px;padding:8px 14px}#np-status{width:fit-content;margin:0 auto}
+  #v-pairs{padding-top:56px}@media(max-height:500px) and (min-width:560px){#v-pairs{padding-top:10px}#np-title{display:none}#v-pairs #np-grid,#v-pairs #np-grid.np-wide{grid-template-columns:repeat(8,1fr);width:min(96%,calc((100dvh - 200px)*3.4),620px);margin:8px auto}#v-pairs #np-grid.np-wide{width:min(96%,calc((100dvh - 190px)*2.3),620px)}#v-pairs .np-row{margin-block:6px}}#np-status{background:var(--deep);border-radius:14px;padding:8px 14px}#np-status{width:fit-content;margin:0 auto}
   @media(max-width:640px){
     #v-home>h2{margin-bottom:10px}
     #np-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-block:8px}#np-bar input{grid-column:1/-1;width:100%}#np-bar button{padding:0 4px;font-size:14px;min-height:40px}
     #app #v-home #jump{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}#jump button{flex:none;min-height:40px}
     #v-home #sec0{margin-top:14px}
   }
-  .coach div{flex:1;line-height:1.4;font-size:14px}.coach b{display:block;font-size:11px;color:#91e9c9;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:3px}
+  .coach div{flex:1;line-height:1.4;font-size:14px}.coach b{display:block;font-size:14px;color:#fff;margin-bottom:2px}
   .coach button{min-height:40px;border-radius:10px;font-size:14px;padding:7px 14px}
   .coach .play-step{color:#18231d;background:#ffda96}.coach .hide-step{background:transparent;color:#eee;font-size:22px;padding:0 5px}
   #app .pat footer:has(.coach:not([hidden])) .status{display:none}

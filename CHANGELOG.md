@@ -1,5 +1,17 @@
 # Changes
 
+## 5.0.0 (27 December 2026)
+- FreeCell always has four open cells. The level now picks the deal: 400 graded deals from Easy to Expert, where Expert can't be won without all four cells. Wins pay 1,000 to 8,000 chips by level.
+- Klondike, pyramid and TriPeaks deals are graded by how often a casual player wins them.
+- Laptop: buttons stand beside the board, so boards and cards fill the screen. The home page shows each section in one row.
+- Casino tables have marked card places, chips on the bets, clear results, Deal again and recent results. Roulette fits every screen.
+- Computer players are better at rummy, call break, poker and Teen Patti, without folding more. Four in a row and Super Tic Tac Toe think further ahead without freezing the page.
+- Sudoku levels are graded by the techniques they need. Minefield never needs a guess. Gravity blocks and Jewels levels are really different.
+- Saved games, Fun stuff, Daily challenge, Daily wheel and Play with friends are redrawn.
+- Friends: Play again works after someone leaves, dropped guests come back faster, and different versions say to refresh.
+- Fixed: hi-lo sometimes paid one chip too little, three card poker could force a fold, a dead end in FreeCell went unnoticed, poker asked for a pointless call against a short all in, and more.
+- Effects cost a fraction of what they did. The code is split into proper files, and the deal file is a third smaller with more deals in it.
+
 ## 4.4.0 (22 December 2026)
 - Teen Patti, poker, rummy and call break open with your last choices and one button to sit down. Change shows every setting.
 - On phones the header buttons are one menu, and the home page has fewer buttons, smaller cards at the top and recent games in one row.
