@@ -1,4 +1,4 @@
-:root{color-scheme:light;--wall:#0b5560;--wall2:#0f6b75;--deep:#073c46;--rani:#b8155a;--rani2:#8d0c43;--gold:#ffb52e;--pale:#fff1f5;--ink:#3b0a20;--red:#c4122f;--r1:#083f4a;--r2:#16808a;--g1:#ff8a1f;--g2:#ffc93c;--g3:#a84400;--show:'Yatra One',Georgia,serif}
+:root{color-scheme:light;--wall:#1d2150;--wall2:#30366f;--deep:#12143a;--rani:#c9331c;--rani2:#93200f;--gold:#f9ab25;--pale:#fff4de;--ivory:#fff4de;--ink:#1c1233;--red:#c9281c;--r1:#131640;--r2:#2b3069;--g1:#f58a1f;--g2:#fcc33a;--g3:#a04a08;--wood:#5a2a1a;--wood2:#34150c;--soft:#c8caec;--dis:#1f2350;--dit:#8f94c6;--show:'Rozha One',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--wall);color:#fff;font:16px/1.4 Mukta,system-ui,sans-serif;overflow-x:clip;overflow-y:auto}

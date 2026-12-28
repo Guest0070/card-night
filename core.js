@@ -37,7 +37,7 @@ const CAST=[
  {name:'Meera',note:'careful',ai:{look:.24,stay:.28,agg:.42,bluff:.07,tight:1.15,vpip:.27,pfr:.18,call:1.04},f:{bg:'#ffb3cb',skin:'#e0a577',shade:'#c98a5d',hair:'#2b1512',top:'#0a7d6c',trim:'#ffb52e',h:'long',bi:'#b8155a',ear:'#ffb52e'}},
  {name:'Jassi',note:'steady',ai:{look:.15,stay:.2,agg:.52,bluff:.15,tight:1,vpip:.34,pfr:.22,call:.95},f:{bg:'#bfe0ff',skin:'#cf9364',shade:'#b4774a',hair:'#2a1a14',top:'#f4efe6',trim:'#2463c9',h:'turban',be:1,mo:1}}];
 const COURT={11:{h:'turban',mo:1},12:{h:'crown',ear:'#ffb52e',bi:'#c4122f'},13:{h:'crown',mo:1,be:1}};
-const BACK=`<svg viewBox="0 0 50 72" preserveAspectRatio="none"><rect width="50" height="72" fill="#0f6b75"/><g fill="none" stroke="#ffb52e" stroke-width="1.500"><rect x="3" y="3" width="44" height="66" rx="3"/><circle cx="25" cy="36" r="6"/>${[0,45,90,135].map(a=>`<ellipse cx="25" cy="36" rx="17" ry="5" transform="rotate(${a} 25 36)"/>`).join('')}</g><g fill="#e2307a"><circle cx="25" cy="36" r="3"/><circle cx="9" cy="10" r="3"/><circle cx="41" cy="10" r="3"/><circle cx="9" cy="62" r="3"/><circle cx="41" cy="62" r="3"/></g></svg>`;
+const BACK=`<svg viewBox="0 0 50 72" preserveAspectRatio="none"><rect width="50" height="72" fill="#c9331c"/>${Array.from({length:20},(_,i)=>`<path d="M25 36L${(25+Math.cos(i*.31416)*60).toFixed(1)} ${(36+Math.sin(i*.31416)*60).toFixed(1)} ${(25+Math.cos(i*.31416+.157)*60).toFixed(1)} ${(36+Math.sin(i*.31416+.157)*60).toFixed(1)}z" fill="#a82413"/>`).join('')}<rect x="2.500" y="2.500" width="45" height="67" rx="2" fill="none" stroke="#fcc33a" stroke-width="1.600"/><g transform="translate(25 36)"><circle r="14" fill="#fff4de"/>${Array.from({length:12},(_,i)=>`<circle cy="-13.500" r="3" fill="#fcc33a" transform="rotate(${i*30})"/>`).join('')}<circle r="11" fill="#1d2150"/><path d="M0-9C4.500-4 4-1 0 1.500-4-1-4.500-4 0-9z" fill="#fcc33a"/><path d="M-8 2.500H8Q6 8 0 8T-8 2.500z" fill="#f58a1f"/></g></svg>`;
 function faceHTML(c,jk){
   const red=c.s%2,ct=COURT[c.r];
   return`<div class="fc ${red?'r':''}"><b>${R(c.r)}</b>${suit(c.s)}${ct?face({bg:red?'#ffd9d2':'#cfe9ea',skin:'#dda074',shade:'#c48558',hair:'#2a1712',top:red?'#c4122f':'#0b5560',trim:'#ffb52e',...ct},'court'):suit(c.s,'big')}${jk?'<i class="jk" title="Joker"></i>':''}</div>`;
@@ -51,12 +51,21 @@ function setCards(box,cards,up,v){
   if(up)[...box.children].forEach((el,k)=>{el.firstChild.insertAdjacentHTML('beforeend',faceHTML(cards[k],w&&w(cards[k])));el.offsetWidth;el.firstChild.style.transitionDelay=k*110+'ms';el.classList.add('up');if(!still)el.animate([{scale:1},{scale:1.14,offset:.4},{scale:1}],{duration:520,delay:k*110,easing:'ease-in-out'})});
 }
 for(const t of['transitionend','transitioncancel'])document.addEventListener(t,e=>{const d=e.target,c=d.parentNode;if(e.propertyName==='transform'&&c?.classList?.contains('card')&&!d.getAnimations().some(a=>a.transitionProperty==='transform'))c.classList.add('flat')});
-{ // room: arches, garlands, lamps. Whatever moves is its own element, so the compositor moves it without repainting the room
-  const s=[],o=[],W=1200;
-  for(let k=0;k<5;k++){const x=k*260-50;s.push(`<path d="M${x} 800V300c0-70 50-90 105-150 55 60 105 80 105 150v500z" style="fill:var(--r1)"/><path d="M${x+16} 800V306c0-58 42-76 89-128 47 52 89 70 89 128v494z" style="fill:var(--r2)"/><path d="M${x+16} 800V640c60-40 120-40 178 0v160z" style="fill:var(--wall2)"/>`);
-   for(let m=0;m<5;m++){const tx=x+40+m*33,ty=330+(m*47+k*31)%90;still?s.push(`<circle cx="${tx}" cy="${ty}" r="2.500" fill="#ffe7b0"/>`):FX.lamps.push([tx,ty,(m*.7+k*.45)%2.2])}}
-  for(let k=0;k<8;k++){const x0=0,n=13,s=o;s.push(`<svg class="gar" viewBox="-14 -4 178 168" style="left:${(k*150-14)/12}%;animation-delay:-${k*.7}s">`);for(let j=0;j<=n;j++){const t=j/n,x=x0+t*150,y=14+Math.sin(t*Math.PI)*52;s.push(`<circle cx="${x}" cy="${y+3}" r="9" style="fill:var(--g3)"/><circle cx="${x}" cy="${y}" r="9" style="fill:var(${j%3?'--g1':'--g2'})"/><circle cx="${x-2}" cy="${y-2}" r="3.500" fill="#fff" opacity=".3"/>`)}
-   for(let j=0;j<7;j++)s.push(`<circle cx="${x0}" cy="${22+j*15}" r="${9-j*.5}" style="fill:var(${j%2?'--g2':'--g1'})"/>`);s.push(`<path d="M${x0} 122c-12 12-9 26 0 36 9-10 12-24 0-36z" fill="#3c9a4b"/></svg>`)}
+{ // room: rooftops on the moonless Diwali night, rows of small lamps along every parapet, a toran across the top. Whatever moves is its own element
+  const s=[],o=[],W=1200,dot=(x,y,r=2.4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd27a"/>`,lamp=(x,y,d)=>still?s.push(dot(x,y)):FX.lamps.push([x,y,d%2.2]);
+  const house=(x,y,w,v,dome)=>{const p=[`M${x} 800V${y}h${w}V800z`];if(dome){const c=x+w/2,r=Math.min(w*.3,46);p.push(`M${c-r} ${y}v-${r*.5}q-${r*.35}-${r}  ${r}-${r*1.9} ${r*1.35} ${r*.9} ${r} ${r*1.9}v${r*.5}z`,`M${c-2} ${y-r*2.3}h4v${r*.8}h-4z`)}s.push(`<path d="${p.join('')}" style="fill:var(--${v})"/>`);
+    for(let k=8;k<w-4;k+=w>130?26:22)lamp(x+k,y-3,k*.07+x*.013);
+    for(let j=0,wy=y+34;wy<770;wy+=62,j++)for(let k=0,n=Math.max(1,w/52|0);k<n;k++)if((j*5+k*3+x)%4)s.push(`<path d="M${x+(k+.5)*w/n-9} ${wy+26}v-16q9-14 18 0v16z" fill="${(j+k+x)%3?'#f3a83a':'#ffd27a'}" opacity="${v==='r1'?.5:.8}"/>`)};
+  s.push('<path d="M0 0h1200v800H0z" style="fill:var(--r1)"/><path d="M0 330Q600 250 1200 330V800H0z" style="fill:var(--wall)"/><path d="M0 470Q600 410 1200 470V800H0z" style="fill:var(--r2)"/>');
+  for(let i=0;i<46;i++)s.push(`<circle cx="${(i*263+40)%1200}" cy="${(i*97+110)%330}" r="${i%7?1.3:2.2}" fill="#fff4de" opacity="${i%3?.5:.85}"/>`);
+  [[-20,560,150],[126,500,120,1],[250,590,170],[424,530,110],[540,480,150,1],[694,575,130],[828,515,140],[972,600,110],[1084,505,140,1]].forEach(([x,y,w,d])=>house(x,y,w,'wall2',d));
+  [[-30,690,210],[176,640,150,1],[330,705,230],[566,660,170],[740,715,200],[944,650,140,1],[1090,700,150]].forEach(([x,y,w,d])=>house(x,y,w,'r1',d));
+  for(let k=0;k<8;k++){const n=9;o.push(`<svg class="gar" viewBox="-14 -4 178 74" style="left:${(k*150-14)/12}%;animation-delay:-${k*.7}s">`);
+    const pt=j=>[j/n*150,6+Math.sin(j/n*Math.PI)*17];
+    for(let j=0;j<=n;j++){const[x,y]=pt(j);o.push(`<path d="M${x} ${y}c-9 12-8 27 0 ${j%2?44:36} 8-${j%2?17:9} 9-32 0-${j%2?44:36}z" fill="${j%2?'#2f8a4a':'#236b3a'}"/><path d="M${x} ${y+6}v${j%2?30:22}" stroke="#7cc07a" stroke-width="1.200"/>`)}
+    for(let j=0;j<=n;j++){const[x,y]=pt(j);o.push(`<g transform="translate(${x} ${y})"><circle r="8.500" style="fill:var(${j%2?'--g1':'--g2'})"/>${Array.from({length:8},(_,i)=>`<circle cx="${(Math.cos(i*.785)*7).toFixed(1)}" cy="${(Math.sin(i*.785)*7).toFixed(1)}" r="3" style="fill:var(${j%2?'--g1':'--g2'})"/>`).join('')}<circle r="4" style="fill:var(--g3)" opacity=".55"/></g>`)}
+    o.push('</svg>')}
+  window.SKYLINE=s.join('');
   $('#room').innerHTML=`<svg class="bg" viewBox="0 0 ${W} 800">${s.join('')}</svg>`+o.join('');
   const ring=(n,r,f)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360/n*i})">${f(r)}</g>`).join('');
   $('#rangoli').innerHTML=`<g fill="none" stroke="#ff9fc1" stroke-width="1.300">${ring(16,0,()=>'<path d="M0-58C13-74 9-88 0-97-9-88-13-74 0-58z"/><circle cy="-80" r="3"/>')}${ring(8,0,()=>'<path d="M0-22C20-36 14-52 0-60-14-52-20-36 0-22z"/>')}<circle r="57"/><circle r="20"/></g><g fill="#ffb52e">${ring(16,0,()=>'<circle cy="-57" r="2"/>')}</g>`;

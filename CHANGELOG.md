@@ -1,5 +1,13 @@
 # Changes
 
+## 6.0.0 (28 December 2026)
+- A new look for every screen, drawn like old Diwali firecracker packets: night blue, vermilion, marigold and cream, with new lettering.
+- Home: a new front packet, and every game is a box on a shelf. On phones the shelves slide sideways.
+- Card tables have a wooden rim with small lamps. Name plates, buttons, dialogs, the card back and the night background are redrawn.
+- Casino tables have wood and gold frames. Solitaires, puzzles, arcade and small games open in the colour and rays of their own box.
+- Daily challenge, Saved games, Fun stuff and Play with friends are cream paper slips.
+- The other themes and every cloth and card back still work. No rules or computer players changed.
+
 ## 5.0.0 (27 December 2026)
 - FreeCell always has four open cells. The level now picks the deal: 400 graded deals from Easy to Expert, where Expert can't be won without all four cells. Wins pay 1,000 to 8,000 chips by level.
 - Klondike, pyramid and TriPeaks deals are graded by how often a casual player wins them.

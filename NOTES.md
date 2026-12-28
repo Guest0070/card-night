@@ -21,5 +21,7 @@
 - The dealer picks its spot on the far rim from free space, so new seat layouts need no extra CSS. `K.dealt(stage, target)` makes it flick a card, `K.deck(stage)` is where cards fly from.
 - The rangoli reads the pot from `.potn`, or counts turns at tables without a pot. A layer that animates must be its own element, so only its transform or opacity changes.
 - Page tests run with the clock near noon, so the night owl trophy can't change chip sums.
+- `diwali.js` holds the look and loads last, so its rules win over the styles in each game file. `INK` has the packet colours and `COL` says which game has which.
+- The Android build bundles Mukta and Rozha One. A new font must be added there too.
 
 Tests: `node --test tests/*.test.js`, `python3 tests/page_test.py`, and in `card-night-android`: `npm test` and `cargo test` (in `src-tauri`).

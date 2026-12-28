@@ -42,7 +42,7 @@ const SP={id:'spider',title:'Spider',cols:10,n:104,first:2,bg:['#5a3499','#3a1d6
     if(!m.length&&e>0){let best=null;for(let a=2;a<12;a++){const A=s.p[a];let k=A.length-1;if(k<1)continue;while(k>0&&SP.lift(s,a,k-1))k--;if(k>0&&(!best||vl(A[k])>best[3]))best=[a,k,e,vl(A[k])]}if(best)m.push(best)}
     return m.map(x=>x.slice(0,3))}};
 // freecell: 0-3 free cells, 4-7 foundations, 8-15 columns
-const FC={id:'freecell',title:'FreeCell',cols:8,n:52,first:8,bg:['#0f7fae','#0a4e73'],suit:su,kind:p=>p<4?'free':p<8?'found':'col',top:[0,1,2,3,4,5,6,7],
+const FC={id:'freecell',title:'FreeCell',cols:8,n:52,first:8,bg:['#1f4d78','#14294f'],suit:su,kind:p=>p<4?'free':p<8?'found':'col',top:[0,1,2,3,4,5,6,7],
   lay(o){const p=Array.from({length:16},()=>[]);o.forEach((c,i)=>p[8+i%8].push(c));return{p,up:Array(52).fill(true)}},
   lift(s,p,k){const a=s.p[p];if(p<8)return k===a.length-1;for(let i=k+1;i<a.length;i++)if(vl(a[i])!==vl(a[i-1])-1||red(a[i])===red(a[i-1]))return false;return true},
   fits(s,cs,to){const t=last(s.p[to]);if(to<4)return cs.length===1&&t===undefined;if(to<8)return cs.length===1&&(t===undefined?vl(cs[0])===1:su(t)===su(cs[0])&&vl(cs[0])===vl(t)+1);
@@ -73,10 +73,10 @@ const OLD={4:6,3:7,2:8}; // FreeCell levels used to be the number of open cells
 function patience(C,X){
   const N=C.id,sv=()=>N==='solitaire'?K.S.so:(K.S.so[N]??={});
   const V=K.mount(N,`<div style="padding:14px 12px 4px"><div class="pbd" aria-label="${C.title} board"></div></div><footer><p class="status" role="status"></p><div class="acts"><button data-a="undo">Undo</button><button data-a="hint">Hint</button><button data-a="fin" class="pink" hidden>Finish</button><button data-a="again">Restart</button><button data-a="new" class="gold">New deal</button></div></footer>`);
-  V.classList.add('pat');V.style.background=`linear-gradient(${C.bg[0]}dd,${C.bg[1]}f2)`;
+  V.classList.add('pat');V.style.background=`linear-gradient(${C.bg[0]},${C.bg[1]})`;
   const B=V.querySelector('.pbd'),b$=a=>V.querySelector(`[data-a=${a}]`),slots=[],els=[],NP=C.first+C.cols;
   let st=null,hist=[],order=null,ok=false,n=X.def,mv=0,secs=0,done=false,busy=false,pos=[],txt='',cw=60;
-  for(let i=0;i<NP;i++){const k=C.kind(i),e=document.createElement(k==='stock'?'button':'div');e.className='sl';if(k==='stock'){e.dataset.stock=1;e.setAttribute('aria-label','Turn cards from the stock');e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.200M20 2v5h-5"/></svg>'}if(k==='col')e.style.borderStyle='dashed';if(k==='found')e.innerHTML='<span style="font:800 20px Mukta">A</span>';if(k==='free')e.innerHTML='<span style="font:600 14px Mukta">Free</span>';B.append(e);slots.push(e)}
+  for(let i=0;i<NP;i++){const k=C.kind(i),e=document.createElement(k==='stock'?'button':'div');e.className='sl';if(k==='stock'){e.dataset.stock=1;e.setAttribute('aria-label','Turn cards from the stock');e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.200M20 2v5h-5"/></svg>'}if(k==='col')e.style.borderStyle='dashed';if(k==='found')e.innerHTML='<span class="slA">A</span>';if(k==='free')e.innerHTML='<svg class="slD" viewBox="-14 -18 28 30" aria-hidden="true"><path d="M-11-1H11Q9 9 0 9T-11-1zM0-16C5-10 4-5 0-2-4-5-5-10 0-16z" fill="none" stroke="currentColor" stroke-width="1.600"/></svg>';B.append(e);slots.push(e)}
   const suit=c=>C.suit(c,st),nm=c=>(vl(c)===1?'A':K.R(vl(c)))+' of '+K.SN[suit(c)],where=c=>{for(let p=0;p<NP;p++){const k=st.p[p].indexOf(c);if(k>=0)return[p,k]}};
   function build(){const key=C.n+'-'+(C===SP?n:'');if(els.key===key)return;els.key=key;els.splice(0).forEach(e=>e.remove());
     for(let c=0;c<C.n;c++){const v=vl(c),d=document.createElement('div');d.innerHTML=K.cardHTML({r:v===1?14:v,s:C===SP?(c/13|0)%n:su(c)});const e=d.firstChild;e.classList.remove('up');e.dataset.c=c;B.append(e);els.push(e)}els.key=key}

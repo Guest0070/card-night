@@ -87,7 +87,7 @@ function mount(K) {
   #np-bar button[aria-pressed=true],#np-links .np-star{
     background:#ffd987;color:#25213c}
   #np-links:empty{display:none}
-  #app #v-pairs{padding:0;background:linear-gradient(#0a6f5fb0,#05332ff0)!important}
+  #app #v-pairs{padding:0}
   #v-pairs .pm{position:relative;container-type:size;display:grid;place-items:center;padding:12px;min-height:0}
   #app #v-pairs #np-grid{--c:4;--r:4;--g:clamp(6px,1.8cqmin,14px);--s:min(calc((100cqw - var(--g)*(var(--c) - 1))/var(--c)),calc((100cqh - 4px - var(--g)*(var(--r) - 1))/var(--r)/1.12),168px);display:grid;grid-template-columns:repeat(var(--c),var(--s));gap:var(--g);width:auto;margin:0}
   #app #v-pairs #np-grid.n12{--c:3;--r:4}#app #v-pairs #np-grid.n24{--c:4;--r:6}
